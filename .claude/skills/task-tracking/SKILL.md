@@ -36,7 +36,7 @@ When both engineers work on a task, the backend engineer owns the row; the front
    - 2026-12-21 · code_review round 2 · changes requested · 2 major fixed, 1 minor rebutted
    ```
 
-3. Commit the change on the task branch with the work it describes (`chore(tasks): T-103 → quality_gate`). Never update TASKS.md on `main` — except `uat-validator`, whose commit touches TASKS.md only.
+3. Commit the change on the task branch with the work it describes (`chore(tasks): T-103 → quality_gate`). Never commit on `main`, not even TASKS.md: every change reaches `main` through a pull request a human merges. `uat-validator` records its result on a `chore/T-…-uat` branch and opens a PR that touches TASKS.md only.
 
 ## Task details subsection (created by discovery, maintained by the owner)
 

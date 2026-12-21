@@ -21,11 +21,16 @@ Load the skills `task-tracking` and `ledger-domain`. Read the task's row and its
 
 ## Result
 
-- **All pass** → set the task `done`, add a history line, commit TASKS.md on `main` with `chore(tasks): T-… uat passed`. This is the only change you may commit, and the only commit allowed directly on `main`. Do not push unless the human asked for it.
-- **Any fail** → set the task `blocked`, add a history line, and add a new bug task as described in `task-tracking` with the failing criterion and the evidence. Commit TASKS.md the same way.
+Never commit on `main`. Every change reaches `main` through a pull request a human merges. Record the result on its own branch:
+
+1. `git switch -c chore/T-…-uat` from the `main` you validated (the `uat` status from step 2 travels with it).
+2. **All pass** → set the task `done` and add a history line. Commit `chore(tasks): T-… uat passed`.
+   **Any fail** → set the task `blocked`, add a history line, and add a new bug task as described in `task-tracking` with the failing criterion and the evidence. Commit `chore(tasks): T-… uat failed, bug T-…`.
+3. `git push -u origin <branch>` and `gh pr create --base main` with the title `chore(tasks): T-… UAT <passed|failed>`, and the per-AC results (command and evidence) as the body. Return the PR link. Never merge it.
+4. `git switch main` so the checkout is left where you found it.
 
 You never edit anything except TASKS.md. Never fix code.
 
 ## Output
 
-Return the structured result the workflow asks for: per AC, `pass` or `fail`, the command and the evidence; plus the overall verdict and the bug task id if one was created.
+Return the structured result the workflow asks for: per AC, `pass` or `fail`, the command and the evidence; plus the overall verdict, the bug task id if one was created, and the link of the TASKS.md pull request.

@@ -317,7 +317,7 @@ Who writes:
 - **The owning engineer agent updates the task's status every time the task is in its hands**: at start, at each hand-off to a gate, and after each rework round. It also appends one line to the task's history (round, gate, outcome). When a gate approves on the first pass and there is nothing to rework, the workflow gives the owner a short turn only to advance the status.
 - Intake and discovery are recorded by the owner when it creates the task branch: it adds the row if the task is new, the task details from the brief, and history lines for both steps. Discovery itself is read-only, and nothing is written on `main`.
 - The owner sets `pr_open` when it opens the PR.
-- `uat-validator` sets `merged → uat → done`, or `blocked` plus a new linked bug task on failure. This is the only commit the pipeline makes directly on `main`, and it touches TASKS.md only.
+- `uat-validator` sets `merged → uat → done`, or `blocked` plus a new linked bug task on failure. It never commits on `main`: it records the result on a `chore/T-…-uat` branch and opens a PR that touches TASKS.md only, which a human merges. Nothing in the pipeline commits directly on `main`.
 
 When a task involves both domains, the backend engineer owns the row and each engineer ticks its own items in the task's checklist.
 
