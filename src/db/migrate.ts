@@ -9,7 +9,7 @@ const MIGRATION_FILE = /^(\d{4})_[a-z0-9_]+\.sql$/;
 
 // Arbitrary constant shared by every runner (tests, CLI, dev): two runners that both saw a
 // version as missing would otherwise try to apply it twice.
-const MIGRATION_LOCK_KEY = 7_340_101;
+export const MIGRATION_LOCK_KEY = 7_340_101;
 
 interface MigrationFile {
   version: string;
@@ -21,6 +21,9 @@ interface MigrationFile {
  * Applies every migration in `migrationsDir` that is not yet recorded in `schema_migrations`,
  * in ascending numeric order, each file in its own transaction. Returns the applied versions.
  * Stops at the first failing file: it is rolled back and later files are not attempted.
+ *
+ * Pass a pool from `createMigrationPool`: the app pool's client-side query timeout would make
+ * the advisory lock give up instead of waiting for a concurrent runner.
  */
 export async function migrate(
   pool: pg.Pool,

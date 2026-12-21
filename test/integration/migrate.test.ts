@@ -3,9 +3,10 @@ import { once } from 'node:events';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type pg from 'pg';
+import pg from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DEFAULT_MIGRATIONS_DIR, migrate } from '../../src/db/migrate.ts';
+import { DEFAULT_MIGRATIONS_DIR, MIGRATION_LOCK_KEY, migrate } from '../../src/db/migrate.ts';
+import { createMigrationPool } from '../../src/db/pool.ts';
 import { createScratchDatabase, type ScratchDatabase } from '../support/database.ts';
 
 const UNREACHABLE_DATABASE_URL = 'postgres://ledger:ledger@127.0.0.1:1/ledger';
@@ -47,6 +48,41 @@ async function migrationsDir(files: Record<string, string>): Promise<string> {
     await writeFile(join(dir, name), sql);
   }
   return dir;
+}
+
+// Longer than the app pool's 2 s query_timeout, so a runner bound by it would give up.
+const WAIT_BEYOND_TIMEOUT_MS = 2500;
+
+/**
+ * Holds the migration advisory lock on `databaseUrl` from its own session. The returned promise
+ * resolves once another session has been queued on the lock for WAIT_BEYOND_TIMEOUT_MS and the
+ * lock has been released, so the waiter is known to have waited that long whatever its startup
+ * time. Returns the time the waiter was first seen.
+ */
+async function holdMigrationLock(databaseUrl: string): Promise<{ released: Promise<number> }> {
+  const holder = new pg.Client({ connectionString: databaseUrl });
+  await holder.connect();
+  await holder.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
+  const released = (async () => {
+    try {
+      for (;;) {
+        const { rows } = await holder.query<{ waiting: number }>(
+          `SELECT count(*)::int AS waiting FROM pg_locks
+           WHERE locktype = 'advisory' AND objid = $1 AND NOT granted`,
+          [MIGRATION_LOCK_KEY],
+        );
+        if ((rows[0]?.waiting ?? 0) > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      const waiterSeenAt = Date.now();
+      await new Promise((resolve) => setTimeout(resolve, WAIT_BEYOND_TIMEOUT_MS));
+      await holder.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]);
+      return waiterSeenAt;
+    } finally {
+      await holder.end();
+    }
+  })();
+  return { released };
 }
 
 interface CliResult {
@@ -114,10 +150,10 @@ describe('migrate', () => {
     expect(await recordedVersions(pool)).toEqual(versionsBefore);
   });
 
-  it('AC1: applies files in numeric order, not directory order', async () => {
+  it('AC1: applies files in version order regardless of the order they were written', async () => {
     const { pool } = await freshDatabase();
-    // 0002 depends on 0001; 0010 depends on 0002. Lexical order of these names is numeric too,
-    // so the assertion is on the recorded order rather than on a failure.
+    // Files are written 0010, 0001, 0002 and each depends on the previous version, so applying
+    // them in any order other than by version fails.
     const dir = await tempMigrations({
       '0010_c.sql': 'CREATE TABLE c (b_id int REFERENCES b (id));',
       '0001_a.sql': 'CREATE TABLE a (id int PRIMARY KEY);',
@@ -138,6 +174,22 @@ describe('migrate', () => {
     expect([...first, ...second].sort()).toEqual(all);
     expect(await recordedVersions(pool)).toEqual(all);
   });
+
+  it('AC1: a run waits for a lock held longer than the app query timeout, then applies', async () => {
+    const { url } = await freshDatabase();
+    const pool = createMigrationPool(url);
+    try {
+      const { released } = await holdMigrationLock(url);
+
+      const applied = await migrate(pool);
+
+      const waiterSeenAt = await released;
+      expect(Date.now() - waiterSeenAt).toBeGreaterThanOrEqual(WAIT_BEYOND_TIMEOUT_MS);
+      expect(applied).toEqual(await shippedVersions());
+    } finally {
+      await pool.end();
+    }
+  }, 15_000);
 
   it('AC1: rejects a misnamed file or a duplicate version before applying anything', async () => {
     const { pool } = await freshDatabase();
@@ -183,6 +235,18 @@ describe('migrate', () => {
     const second = await runCli(url);
     expect(second.code).toBe(0);
     expect(second.stdout).toMatch(/nothing to apply/);
+  }, 30_000);
+
+  it('AC2: npm run db:migrate waits for a held migration lock and then exits 0', async () => {
+    const { url } = await freshDatabase();
+    const { released } = await holdMigrationLock(url);
+
+    const result = await runCli(url);
+
+    const waiterSeenAt = await released;
+    expect(Date.now() - waiterSeenAt).toBeGreaterThanOrEqual(WAIT_BEYOND_TIMEOUT_MS);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toMatch(/applied.*0001/);
   }, 30_000);
 
   it('AC2: npm run db:migrate exits non-zero on a failed migration or unreachable DB', async () => {
