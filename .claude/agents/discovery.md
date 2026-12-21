@@ -21,6 +21,10 @@ Load the skills `ledger-domain`, `project-standards` and `task-tracking`. Read `
 6. List risks: concurrency, money handling, migrations, anything that would break an invariant.
 7. Write the test plan: which tests at which level (unit, property, integration), named by AC.
 8. Check SPEC.md: if the request contradicts it or needs a spec change, say so in `spec_changes`.
+9. **Size and slices.** Estimate the counted lines (code and SQL only; tests and Markdown do not count — see "Size limit" in `project-standards`). Look at comparable merged work for calibration: `npm run pr:size -- <commit>^ <commit>` on a past merge.
+   - Up to ~400 counted lines: one slice, branch `feat/T-123-slug`.
+   - More: split into ordered slices, each under ~400 and each mergeable on its own (builds, tests pass, invariants hold, carries its own tests). Branches `feat/T-123-1-slug`, `feat/T-123-2-slug`, …
+   - Give every slice: its id (`1`, `2`, …), title, branch, the AC ids it delivers, the files it touches, and its estimated counted lines. Every AC belongs to exactly one slice. Put the estimate and the reasoning for the cut in `size_rationale`.
 
 ## Open questions
 

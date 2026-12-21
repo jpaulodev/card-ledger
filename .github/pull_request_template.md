@@ -1,5 +1,7 @@
 ## Task
 
+<!-- Stacked PR? Say so first: "[2/3] — merge after #12". -->
+
 <!-- T-xxx — title. Link to the row in TASKS.md. -->
 
 ## What changed
@@ -16,6 +18,8 @@
 
 - Code review: approved in round _n_ of 3
 - Quality gate: approved in round _n_ of 3
+
+**Size:** `npm run pr:size -- <base>` → _n_ / 500 counted lines (code and SQL; tests and docs excluded)
 
 ### Quality-gate evidence
 
