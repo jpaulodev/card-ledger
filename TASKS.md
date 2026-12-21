@@ -23,6 +23,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-004 | Workflows `deliver` and `uat` (saved workflows, run as `/deliver` and `/uat`) | main session | done | — | 2026-12-21 |
 | T-005 | GitHub repository and PR template | main session | done | [jpaulodev/card-ledger](https://github.com/jpaulodev/card-ledger) (private) | 2026-12-21 |
 | T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | pr_open | [#1](https://github.com/jpaulodev/card-ledger/pull/1) | 2026-12-21 |
+| T-007 | Code style: single quotes, `noExplicitAny` and `noConsole` (in `src/`) as errors | main session | pr_open | `chore/T-007-code-style` | 2026-12-21 |
 
 ### E1 — Ledger core (pipeline)
 
@@ -65,6 +66,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-004 | `/deliver` and `/uat` are listed after `/reload-skills` and start their workflows; the round caps and routing in SPEC.md B4 are in the script |
 | T-005 | The repository exists and a PR opened from a branch uses the template |
 | T-006 | A `GET /health` PR was produced by the pipeline, merged by João and passed UAT |
+| T-007 | Biome enforces João's style choices; whole repository reformatted; `npm run check` passes |
 | T-101 | Migrations create the five tables with their constraints; creating a company creates four accounts and a funding transfer |
 | T-102 | The hotel case and each anomaly pass; the permutation property holds |
 | T-103 | Duplicate returns 200, conflicting payload 409, out-of-order events converge, concurrent events on one transaction do not double-apply |
@@ -88,6 +90,7 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-004 · `deliver.js` and `uat.js` written and syntax-checked; entry-point skills dropped (a saved workflow is its own command); registration pending `/reload-skills`
 - 2026-12-21 · T-004 · agents and `/deliver`, `/uat` registered in the session
 - 2026-12-21 · T-005 · private repository created with João's approval, `main` pushed over HTTPS; template use is verified by T-006's PR
+- 2026-12-21 · T-007 · style rules chosen by João after T-006: single quotes, semicolons always, width 100, `noExplicitAny` and `noConsole` (src/) as errors; reformatted on a separate PR so T-006's diff stayed reviewable
 
 ### T-006 — Pipeline smoke test: `GET /health` with database connectivity
 
