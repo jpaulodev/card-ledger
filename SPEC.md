@@ -216,7 +216,7 @@ flowchart TD
 | 3 | Implementation | `backend-engineer`, then `frontend-engineer` if the brief says UI is involved | Commits on a task branch, tests included |
 | 4 | Code review | `code-reviewer` | Verdict. Findings go back to the author and the loop repeats until approved. |
 | 5 | Quality gate | `quality-gate` | Verdict with evidence. Findings go back to the author and the loop repeats until approved. |
-| 6 | Pull request | The owning engineer opens it; a **human** reviews and merges | PR link |
+| 6 | Pull request | The owning engineer opens it; a **human** reviews and merges | PR link — one per slice when the task is split (B9) |
 | 7 | UAT | `uat-validator`, started with `/uat <task id>` after the merge | Pass or fail per acceptance criterion |
 
 ### B3. Agents
@@ -296,6 +296,8 @@ return PR link, round counts, minor findings
 
 **`uat`** — input: task id. Checks out the merged `main`, starts Postgres and the server, runs each acceptance criterion as a black-box check (HTTP calls; a browser for UI), and returns evidence per criterion.
 
+Steps 3 to 6 run once per **slice** (B9): a task that would exceed the PR size limit becomes several stacked PRs, each with its own review and gate loops.
+
 The pipeline handles one task at a time, working on a task branch in the main checkout. Parallel deliveries would need a worktree per task and are out of scope.
 
 ### B7. Task tracking
@@ -325,6 +327,15 @@ When a task involves both domains, the backend engineer owns the row and each en
 - Conventional commits. Small commits; tests in the same commit as the code they cover.
 - The PR description is generated from a template: brief, acceptance criteria, review rounds, quality-gate evidence, minor findings.
 - **The pipeline never merges.** Merge is a human action.
+
+### B9. Pull request size
+
+Added on 2026-12-21 after T-101's PR reached 1,297 lines (381 of them code).
+
+- **Limit:** 500 counted lines per PR. Only code and SQL count; tests, Markdown and `package-lock.json` do not. `npm run pr:size -- <base>` measures it and is check Q11 of the quality gate.
+- **Discovery slices** a task estimated above ~400 counted lines into ordered slices. Each slice builds, passes `npm run check` and carries its own tests, so it can merge alone. Every acceptance criterion belongs to exactly one slice; the workflow refuses a brief where that is not true.
+- **Stacked PRs:** slice 1 targets `main`; slice *n* branches from and targets slice *n−1*. Review and gate see only the slice's own diff. The human merges in order; GitHub retargets the next PR to `main` when the previous branch is deleted.
+- **Trade-off:** stacking keeps one `/deliver` run per task and avoids waiting on merges mid-run, at the cost of a rebase if an earlier slice changes during human review. Sequential PRs from `main` would avoid that but need one run, and one human round trip, per slice.
 - Pull requests need a GitHub repository. Creating it is a step that waits for explicit approval (see C2).
 
 ---

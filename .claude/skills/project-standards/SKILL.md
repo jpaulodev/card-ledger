@@ -68,11 +68,22 @@ Run `npx biome check --write .` to apply formatting. `.claude/workflows/*.js` ar
 
 ## Pull requests
 
-Use `.github/pull_request_template.md`. Fill every section: task, brief summary, acceptance criteria with the test that covers each, review rounds, quality-gate evidence, open minor findings.
+Use `.github/pull_request_template.md`. Fill every section: task, brief summary, acceptance criteria with the test that covers each, review rounds, quality-gate evidence, open minor findings, and the size line.
+
+### Size limit: 500 counted lines per PR
+
+A PR over 500 lines is too hard to review well (João, 2026-12-21, after T-101's PR reached 1,297). **Split anything bigger into several PRs.**
+
+- **What counts:** additions + deletions of code and SQL. Tests (`test/**`), Markdown (`*.md`) and `package-lock.json` do not count. Measure, don't estimate: `npm run pr:size -- <base>` prints every file and exits 1 when over the limit.
+- **Who splits:** discovery, before any code exists. It estimates the size and, when a task would exceed ~400 counted lines (leave margin), divides it into ordered **slices**, each under the limit.
+- **A good slice** is a vertical step that merges on its own: it builds, passes `npm run check`, keeps every invariant, and carries its own tests. Typical cuts in this repo: schema/migration → domain logic → use case → HTTP route. Never split a function from its tests, or a migration from the code that needs it to compile.
+- **Stacked PRs:** slice 1 branches from `main`; slice *n* branches from slice *n−1* and its PR targets that branch (`gh pr create --base <previous slice branch>`). Each slice goes through code review and the quality gate on its own diff (`git diff <base>...HEAD`). The human merges them **in order**; when slice 1 merges and its branch is deleted, GitHub retargets slice 2 to `main`.
+- **Branch names:** `feat/T-123-1-slug`, `feat/T-123-2-slug`, … A task with one slice keeps `feat/T-123-slug`.
+- **If a slice still ends up over 500** (the estimate was wrong), the quality gate fails Q11 and the owner splits the branch further before the PR is opened — never ask the reviewer to accept an oversized PR.
 
 ## Definition of Done (author's checklist = quality-gate checklist)
 
-Each item is checked by running something, and the evidence is the command, its exit code and the tail of its output.
+`<base>` is the branch the PR targets: `main`, or the previous slice's branch for a stacked PR. Each item is checked by running something, and the evidence is the command, its exit code and the tail of its output.
 
 | # | Check | How |
 |---|---|---|
@@ -85,6 +96,7 @@ Each item is checked by running something, and the evidence is the command, its 
 | Q7 | Ledger invariants still hold | When `src/ledger`, `src/db` or `src/domain` changed and the chaos script exists: `npm run chaos -- --events 200` exits 0 |
 | Q8 | TASKS.md row is current and has a history line for this round | Read TASKS.md |
 | Q9 | Docs updated if behaviour or commands changed | README / SPEC.md touched when needed |
-| Q10 | Commits follow the convention and reference the task | `git log main..HEAD --format=%s%n%b` |
+| Q10 | Commits follow the convention and reference the task | `git log <base>..HEAD --format=%s%n%b` |
+| Q11 | PR within the size limit | `npm run pr:size -- <base>` exits 0 |
 
 A check that does not apply is reported as `n/a` with the reason. A check reported without evidence counts as failed.

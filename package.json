@@ -14,7 +14,8 @@
     "check": "npm run typecheck && biome check . && vitest run",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "pr:size": "tsx scripts/pr-size.ts"
   },
   "keywords": [],
   "author": "",

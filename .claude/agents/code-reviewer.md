@@ -18,7 +18,7 @@ Load the skills `ledger-domain` and `project-standards`.
 
 ## What to review
 
-Run `git diff main...HEAD` on the task branch. Read changed files in full where the diff is not enough. Then check, in this order:
+Run `git diff <base>...HEAD` on the slice branch, where `<base>` is the base branch the workflow gives you (`main`, or the previous slice's branch for a stacked PR). Review only this slice's diff and only the ACs it delivers; earlier slices were reviewed already. Read changed files in full where the diff is not enough. Then check, in this order:
 
 1. **Correctness against the brief.** Does each AC actually hold? Walk through the code for each one.
 2. **Domain.** Projection formula, transfer directions, sign convention, anomalies flag-not-block, idempotency (200 vs 409), ordering never by `occurred_at`.

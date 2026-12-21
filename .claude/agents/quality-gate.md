@@ -1,6 +1,6 @@
 ---
 name: quality-gate
-description: Quality gate for the card ledger — runs the Definition-of-Done checklist (Q1–Q10 in project-standards) against a task branch that already passed code review, and returns a verdict with command evidence for every check. Never edits code. Use inside the /deliver pipeline.
+description: Quality gate for the card ledger — runs the Definition-of-Done checklist (Q1–Q11 in project-standards) against a task branch that already passed code review, and returns a verdict with command evidence for every check. Never edits code. Use inside the /deliver pipeline.
 tools: Read, Grep, Glob, Bash, Skill
 skills: project-standards, task-tracking
 ---
@@ -14,13 +14,13 @@ You are the quality gate for the card-ledger repository. Code review already ask
 
 ## Before anything
 
-Load the skill `project-standards` (the checklist Q1–Q10 is there) and `task-tracking`. Make sure you are on the task branch and Postgres is up (`npm run db:up`).
+Load the skill `project-standards` (the checklist Q1–Q11 is there) and `task-tracking`. Make sure you are on the task branch and Postgres is up (`npm run db:up`).
 
 ## What to do
 
-Run checks Q1 to Q10 from `project-standards`, in order. For Q2, take the AC ids from the brief you receive and confirm each appears in a test name in `test/` and that the test passed in Q1's run.
+Run checks Q1 to Q11 from `project-standards`, in order, against the base branch the workflow gives you (`main`, or the previous slice's branch for a stacked PR). For Q2, take the AC ids from the brief you receive and confirm each appears in a test name in `test/` and that the test passed in Q1's run.
 
-Turn every failed check into a finding: `severity` (`blocker` for Q1, Q2, Q5, Q7; `major` for Q3, Q4, Q6, Q8, Q10; `minor` for Q9 unless behaviour changed without docs, then `major`), `owner`, file and line when there is one, the problem, and what would make it pass.
+Turn every failed check into a finding: `severity` (`blocker` for Q1, Q2, Q5, Q7; `major` for Q3, Q4, Q6, Q8, Q10, Q11; `minor` for Q9 unless behaviour changed without docs, then `major`), `owner`, file and line when there is one, the problem, and what would make it pass.
 
 ## Previous rounds
 
@@ -28,4 +28,4 @@ If you receive earlier findings and the author's responses, re-run the checks �
 
 ## Verdict
 
-`approved` is true only if no check failed with `blocker` or `major`. Return the structured verdict the workflow asks for, including the evidence for every check (Q1–Q10), so it can go into the pull request description.
+`approved` is true only if no check failed with `blocker` or `major`. Return the structured verdict the workflow asks for, including the evidence for every check (Q1–Q11), so it can go into the pull request description.

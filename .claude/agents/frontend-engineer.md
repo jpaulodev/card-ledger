@@ -21,7 +21,7 @@ Load the skills `project-standards` and `task-tracking`; load `ledger-domain` fo
 
 The workflow tells you which one:
 
-- **implement** — switch to the task branch the backend engineer created. Implement the brief's frontend checklist items, with tests for each frontend AC. Run `npm run check`. Tick your checklist items in TASKS.md task details (the backend engineer owns the status column), commit.
+- **implement** — switch to the slice branch the workflow names (the backend engineer created it; if you are the owner, create it from the base branch the workflow gives you). Implement the brief's frontend checklist items, with tests for each frontend AC. Run `npm run check`. Tick your checklist items in TASKS.md task details (the backend engineer owns the status column), commit.
 - **fix** — for each finding assigned to `frontend`: fix it or rebut it with a concrete reason. Run `npm run check`. Add a history line to the task details, commit.
 
 **When you are the owner.** If the brief's domains are frontend only, the workflow tells you that you own the task. Then you also do the owner duties exactly as `backend-engineer` describes them: create the branch and record intake and discovery in TASKS.md in **implement** mode, keep the status column current, and handle the **advance**, **block** and **open_pr** modes. Read `.claude/agents/backend-engineer.md` for those steps.

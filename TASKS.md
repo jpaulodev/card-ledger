@@ -24,6 +24,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-005 | GitHub repository and PR template | main session | done | [jpaulodev/card-ledger](https://github.com/jpaulodev/card-ledger) (private) | 2026-12-21 |
 | T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | done | [#1](https://github.com/jpaulodev/card-ledger/pull/1) | 2026-12-21 |
 | T-007 | Code style: single quotes, `noExplicitAny` and `noConsole` (in `src/`) as errors | main session | done | [#2](https://github.com/jpaulodev/card-ledger/pull/2) | 2026-12-21 |
+| T-008 | PR size limit: 500 counted lines (code + SQL), stacked PRs per slice | main session | pr_open | `chore/T-008-pr-size-limit` | 2026-12-21 |
 
 ### E1 — Ledger core (pipeline)
 
@@ -67,6 +68,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-005 | The repository exists and a PR opened from a branch uses the template |
 | T-006 | A `GET /health` PR was produced by the pipeline, merged by João and passed UAT |
 | T-007 | Biome enforces João's style choices; whole repository reformatted; `npm run check` passes |
+| T-008 | `npm run pr:size` measures counted lines; discovery slices; `/deliver` opens one stacked PR per slice; gate Q11 enforces the limit |
 | T-101 | Migrations create the five tables with their constraints; creating a company creates four accounts and a funding transfer |
 | T-102 | The hotel case and each anomaly pass; the permutation property holds |
 | T-103 | Duplicate returns 200, conflicting payload 409, out-of-order events converge, concurrent events on one transaction do not double-apply |
@@ -92,6 +94,7 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-005 · private repository created with João's approval, `main` pushed over HTTPS; template use is verified by T-006's PR
 - 2026-12-21 · T-007 · style rules chosen by João after T-006: single quotes, semicolons always, width 100, `noExplicitAny` and `noConsole` (src/) as errors; reformatted on a separate PR so T-006's diff stayed reviewable
 - 2026-12-21 · T-007 · PR #2 merged by João
+- 2026-12-21 · T-008 · João: PRs over 500 lines are too hard to review (T-101's PR #3 had 1,297). Decided: count code + SQL only, split into stacked PRs, PR #3 reviewed as is (381 counted lines). Workflow control flow verified with a scripted fake agent (14 scenarios)
 
 ### T-006 — Pipeline smoke test: `GET /health` with database connectivity
 
