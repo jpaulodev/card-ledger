@@ -133,7 +133,7 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 | `GET /companies/:id/balance` | `available_cents`, `pending_cents`, `posted_cents` |
 | `GET /transactions/:networkTransactionId` | Events, transfers, current position, anomalies |
 | `GET /invariants` | Result of each invariant check, with offending rows if any |
-| `GET /health` | Liveness and database connectivity |
+| `GET /health` | Liveness and database connectivity: `200 {"status":"ok","database":"up"}`, or `503 {"status":"degraded","database":"down"}` when `select 1` fails |
 
 ### A9. Invariants
 
@@ -161,6 +161,7 @@ src/domain/     project.ts, types.ts        pure, no I/O
 src/db/         pool, migrate, migrations/  SQL lives here
 src/ledger/     ingest, balances, invariants
 src/http/       server, routes, schemas
+src/main.ts     composition root: config, pool, server, signals
 scripts/        chaos.ts
 test/           unit/, integration/
 web/            dashboard (optional, epic E3)
