@@ -13,7 +13,8 @@
     "format:check": "biome format .",
     "check": "npm run typecheck && biome check . && vitest run",
     "db:up": "docker compose up -d --wait postgres",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "tsx scripts/migrate.ts"
   },
   "keywords": [],
   "author": "",
