@@ -29,7 +29,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | code_review | `feat/T-101-schema-and-onboarding` | 2026-12-21 |
+| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | quality_gate | `feat/T-101-schema-and-onboarding` | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | todo | — | 2026-12-21 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
@@ -154,3 +154,4 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · in_progress · branch `feat/T-101-schema-and-onboarding` created from `main`
 - 2026-12-21 · code_review · implemented tests first; 49 new tests (AC1–AC7 plus `parseCents` unit tests), `npm run check` green with Postgres up (7 files, 58 tests); SPEC A6/A8 updated. Note for T-201: no constraint stops a transfer between accounts of different companies
 - 2026-12-21 · code_review round 1 · changes requested · 1 major fixed (CR1-1: migrations run on `createMigrationPool` without the 2 s query_timeout, so the advisory lock waits; tests hold the lock past the timeout in-process and via `npm run db:migrate`), 3 minor fixed (CR1-2: 400/415 `bad_request` documented in SPEC A8 and tested; CR1-3: U+0000 in `name` is a 422; CR1-4: ordering test renamed); `npm run check` green (7 files, 65 tests) → code_review
+- 2026-12-21 · code_review round 2 · approved → quality_gate
