@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { loadConfig } from './config.ts';
 import { createPool, pingDatabase } from './db/pool.ts';
 import { buildServer } from './http/server.ts';
+import { createCompany } from './ledger/companies.ts';
 
 // Composition root: the only module that wires db and http together.
 const config = loadConfig();
@@ -10,7 +11,11 @@ let app: FastifyInstance | undefined;
 const pool = createPool(config.DATABASE_URL, (error) => {
   app?.log.warn({ err: error }, 'idle database client error');
 });
-app = buildServer({ pingDatabase: () => pingDatabase(pool), logger: true });
+app = buildServer({
+  pingDatabase: () => pingDatabase(pool),
+  createCompany: (input) => createCompany(pool, input),
+  logger: true,
+});
 const server = app;
 
 let shuttingDown = false;
