@@ -30,7 +30,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | pr_open | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
+| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | todo | — | 2026-12-21 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
@@ -160,3 +160,5 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · code_review round 2 · approved → quality_gate
 - 2026-12-21 · quality_gate round 1 · approved (Q1–Q6, Q8–Q10 pass; Q7 n/a, no chaos script)
 - 2026-12-21 · pr_open · [#3](https://github.com/jpaulodev/card-ledger/pull/3) opened for human review; minor findings CR1-2, CR1-3, CR1-4, CR2-1 listed in the PR (CR2-1 still open)
+- 2026-12-21 · merged · PR #3 merged into `main` (c8be8ba)
+- 2026-12-21 · uat · passed: AC1–AC7 black-box on `main` against scratch databases (`npm run db:migrate` applied 0001 then "nothing to apply", schema dump unchanged; `migrate()` returned ["0001"] then []; bad 0002 rejected with 0001 kept, no partial table, 0003 not attempted; CLI exit 1 on unreachable or missing DB; psql SQLSTATEs 23514/23503/23505 as listed, money columns bigint; UPDATE/DELETE on card_events raise P0001, row unchanged, TRUNCATE works; curl POST /companies 201 with 4 accounts and funding→available 100000, balances sum 0; funding 0 gives no transfer; 9 invalid bodies 422 with no writes; injected transfer failure gives 500 `{"error":"internal_error"}` and nothing persisted) → done
