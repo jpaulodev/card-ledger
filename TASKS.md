@@ -22,8 +22,8 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-003 | Agents: `discovery`, `backend-engineer`, `frontend-engineer`, `code-reviewer`, `quality-gate`, `uat-validator` | main session | done | — | 2026-12-21 |
 | T-004 | Workflows `deliver` and `uat` (saved workflows, run as `/deliver` and `/uat`) | main session | done | — | 2026-12-21 |
 | T-005 | GitHub repository and PR template | main session | done | [jpaulodev/card-ledger](https://github.com/jpaulodev/card-ledger) (private) | 2026-12-21 |
-| T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | pr_open | [#1](https://github.com/jpaulodev/card-ledger/pull/1) | 2026-12-21 |
-| T-007 | Code style: single quotes, `noExplicitAny` and `noConsole` (in `src/`) as errors | main session | pr_open | `chore/T-007-code-style` | 2026-12-21 |
+| T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | done | [#1](https://github.com/jpaulodev/card-ledger/pull/1) | 2026-12-21 |
+| T-007 | Code style: single quotes, `noExplicitAny` and `noConsole` (in `src/`) as errors | main session | done | [#2](https://github.com/jpaulodev/card-ledger/pull/2) | 2026-12-21 |
 
 ### E1 — Ledger core (pipeline)
 
@@ -91,6 +91,7 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-004 · agents and `/deliver`, `/uat` registered in the session
 - 2026-12-21 · T-005 · private repository created with João's approval, `main` pushed over HTTPS; template use is verified by T-006's PR
 - 2026-12-21 · T-007 · style rules chosen by João after T-006: single quotes, semicolons always, width 100, `noExplicitAny` and `noConsole` (src/) as errors; reformatted on a separate PR so T-006's diff stayed reviewable
+- 2026-12-21 · T-007 · PR #2 merged by João
 
 ### T-006 — Pipeline smoke test: `GET /health` with database connectivity
 
@@ -120,3 +121,5 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · code_review · implemented with tests first; 6 new tests (AC1–AC5), `npm run check` green with Postgres up (AC6); SPEC A8/A11 clarified
 - 2026-12-21 · quality_gate · code review approved
 - 2026-12-21 · pr_open · quality gate approved in round 1 (Q5–Q7 n/a, Q9 minor); PR [#1](https://github.com/jpaulodev/card-ledger/pull/1) opened with 4 open minor findings (CR1-1, CR1-2, CR1-3, QG1-1)
+- 2026-12-21 · merged · PR #1 merged into `main` (9ceb0e9)
+- 2026-12-21 · uat · passed: AC1–AC6 black-box on `main` (curl 200/503 exact bodies, 503 in ~2 s on blackholed DB, default port 3000, `npm run dev`, SIGTERM/SIGINT exit 0 in ~45 ms with pool closed, `app.inject()` without listening, `npm run check` exit 0) → done
