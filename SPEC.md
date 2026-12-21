@@ -109,6 +109,8 @@ Decisions:
 - **No balance column.** A balance is the sum of an account's transfers. Nothing to drift, at the cost of a read-time aggregate. Snapshots are a next step.
 - **Idempotency lives in the database**, as a unique constraint, not in an application-level check that can race.
 - **Ledger history is path-dependent; balances are not.** Two arrival orders may produce different transfer rows and always the same balances.
+- **Schema details.** Companies and accounts use UUID ids (`gen_random_uuid()`). `card_events` keys on `event_id`, stores `network_transaction_id` as text with no foreign key (the event is inserted before the transaction row is upserted, A7), `final` only for captures (non-null exactly when `type = 'capture'`), plus `occurred_at` and `payload_hash`. A row-level trigger rejects `UPDATE` and `DELETE` on `card_events`; `TRUNCATE` is unaffected. Money columns are `bigint`.
+- **Migrations** are numbered files `src/db/migrations/NNNN_<name>.sql`, applied in numeric order by `npm run db:migrate` (each file in its own transaction, serialized by an advisory lock) and recorded in `schema_migrations`. A merged migration is never edited.
 
 ### A7. Ingesting an event
 
@@ -129,11 +131,18 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 
 | Endpoint | Returns |
 |---|---|
-| `POST /companies` | Creates a company, its four accounts and an initial funding transfer |
+| `POST /companies` | Creates a company, its four accounts and an initial funding transfer (contract below) |
 | `GET /companies/:id/balance` | `available_cents`, `pending_cents`, `posted_cents` |
 | `GET /transactions/:networkTransactionId` | Events, transfers, current position, anomalies |
 | `GET /invariants` | Result of each invariant check, with offending rows if any |
 | `GET /health` | Liveness and database connectivity: `200 {"status":"ok","database":"up"}`, or `503 {"status":"degraded","database":"down"}` when `select 1` fails |
+
+`POST /companies` contract:
+
+- Request: `{ "name": string (1..200 chars), "initial_funding_cents": integer >= 0 }` (safe integer; unknown fields rejected).
+- `201 { "id": uuid, "name", "initial_funding_cents" }`. The company, its four accounts and, when `initial_funding_cents > 0`, one `funding → available` transfer are written in one database transaction. Zero funding creates no transfer.
+- `422 { "error": "invalid_payload", "issues": [...] }` for an invalid body; nothing is written.
+- `500 { "error": "internal_error" }` on any unexpected failure, with no internal detail; nothing is written.
 
 ### A9. Invariants
 
