@@ -24,6 +24,25 @@ export function createPool(
   return pool;
 }
 
+/**
+ * Creates a pool for the migration runner. It keeps the connection timeout, so an unreachable
+ * database still fails fast, but has no `query_timeout`: `pg_advisory_lock` must be able to wait
+ * for another runner however long it takes, and a migration may legitimately run for minutes
+ * (an index on a populated table). A client-side timeout would also abandon the statement while
+ * Postgres keeps running it.
+ */
+export function createMigrationPool(databaseUrl: string): pg.Pool {
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    max: 1,
+  });
+  pool.on('error', () => {
+    // A broken idle client is discarded by pg; migrate() checks out a fresh one.
+  });
+  return pool;
+}
+
 /** Returns true when the database answers `select 1`, false on any failure. */
 export async function pingDatabase(pool: pg.Pool): Promise<boolean> {
   try {

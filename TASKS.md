@@ -29,7 +29,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | todo | — | 2026-12-21 |
+| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | pr_open | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | todo | — | 2026-12-21 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
@@ -123,3 +123,37 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · pr_open · quality gate approved in round 1 (Q5–Q7 n/a, Q9 minor); PR [#1](https://github.com/jpaulodev/card-ledger/pull/1) opened with 4 open minor findings (CR1-1, CR1-2, CR1-3, QG1-1)
 - 2026-12-21 · merged · PR #1 merged into `main` (9ceb0e9)
 - 2026-12-21 · uat · passed: AC1–AC6 black-box on `main` (curl 200/503 exact bodies, 503 in ~2 s on blackholed DB, default port 3000, `npm run dev`, SIGTERM/SIGINT exit 0 in ~45 ms with pool closed, `app.inject()` without listening, `npm run check` exit 0) → done
+
+### T-101 — Schema, migrations and company onboarding (`POST /companies`)
+
+**Type:** feature · **Domains:** backend · **Branch:** feat/T-101-schema-and-onboarding
+
+**Acceptance criteria**
+- AC1: `migrate(pool, migrationsDir?)` (`src/db/migrate.ts`) applies every unrecorded `src/db/migrations/NNNN_<name>.sql` in numeric order, each in its own transaction, records it in `schema_migrations` and returns the applied versions. On an empty database it creates `schema_migrations`, `companies`, `accounts`, `card_events`, `card_transactions` and `transfers`. A second run returns `[]` and changes nothing.
+- AC2: A migration with invalid SQL makes `migrate` reject. That file leaves no partial objects and no record, earlier files stay applied, and later files are not attempted. `npm run db:migrate` exits 0 when it succeeds (printing the applied versions or "nothing to apply") and non-zero on failure or an unreachable DB.
+- AC3: Constraints, by SQLSTATE. `transfers`: amount <= 0 gives 23514, from = to gives 23514, an unknown account or card_transaction gives 23503, and a NULL `card_transaction_id` is accepted. `accounts`: a duplicate (company_id, type) gives 23505 and an unknown type gives 23514. `card_events`: a duplicate `event_id` gives 23505, amount <= 0 gives 23514 and currency other than 'USD' gives 23514. `card_transactions`: a duplicate `network_transaction_id` gives 23505. Money columns are `bigint`.
+- AC4: `UPDATE` and `DELETE` on `card_events` raise an error and leave the row unchanged; `TRUNCATE` still works.
+- AC5: `POST /companies {"name":"Acme","initial_funding_cents":100000}` returns 201 with `{id (uuid), name, initial_funding_cents}`. It creates 1 company, 4 accounts (one per type) and 1 transfer from funding to available for 100000 with `card_transaction_id` NULL. Balances: available 100000, funding -100000, pending 0, settlement 0, sum 0.
+- AC6: `initial_funding_cents: 0` returns 201 and creates the company and its 4 accounts with no transfer; all balances are 0.
+- AC7: An invalid body (bad or missing `initial_funding_cents`: negative, float, string, or above MAX_SAFE_INTEGER; bad or missing `name`; unknown fields) returns 422 `{"error":"invalid_payload","issues":[...]}` and writes nothing. If an insert fails mid-onboarding, nothing is persisted and the response is 500 with no internal detail.
+
+**Checklist**
+- [x] backend: `src/db/migrations/0001_initial_schema.sql`: five tables, CHECK/UNIQUE/FK constraints, indexes on `transfers(from_account_id)`, `transfers(to_account_id)`, `transfers(card_transaction_id)` and `card_events(network_transaction_id)`, and an immutability trigger on `card_events`
+- [x] backend: `src/db/migrate.ts`: `migrate(pool, dir?)` with an advisory lock, numeric ordering, filename validation and one transaction per file
+- [x] backend: `scripts/migrate.ts` and the `npm run db:migrate` script
+- [x] backend: `src/ledger/balances.ts`: balance = Σ to − Σ from, bigint strings parsed with a safe-integer check
+- [x] backend: `src/ledger/companies.ts`: `createCompany` in one DB transaction (one client, BEGIN/COMMIT/ROLLBACK, release)
+- [x] backend: `src/http/routes/companies.ts`: zod strict schema, 201 / 422 / 500; `createCompany` injected through `ServerDeps` and wired in `src/main.ts`
+- [x] backend: Vitest globalSetup runs migrations; AC1–AC2 use a scratch database; existing health tests updated for the new `ServerDeps`
+- [x] backend: tests `AC1`–`AC7` named by criterion; `npm run check` green
+- [x] backend: SPEC.md A8 documents the `POST /companies` contract
+
+**History**
+- 2026-12-21 · intake · row in E1 picked up via `/deliver`, owner backend-engineer
+- 2026-12-21 · discovery · brief written
+- 2026-12-21 · in_progress · branch `feat/T-101-schema-and-onboarding` created from `main`
+- 2026-12-21 · code_review · implemented tests first; 49 new tests (AC1–AC7 plus `parseCents` unit tests), `npm run check` green with Postgres up (7 files, 58 tests); SPEC A6/A8 updated. Note for T-201: no constraint stops a transfer between accounts of different companies
+- 2026-12-21 · code_review round 1 · changes requested · 1 major fixed (CR1-1: migrations run on `createMigrationPool` without the 2 s query_timeout, so the advisory lock waits; tests hold the lock past the timeout in-process and via `npm run db:migrate`), 3 minor fixed (CR1-2: 400/415 `bad_request` documented in SPEC A8 and tested; CR1-3: U+0000 in `name` is a 422; CR1-4: ordering test renamed); `npm run check` green (7 files, 65 tests) → code_review
+- 2026-12-21 · code_review round 2 · approved → quality_gate
+- 2026-12-21 · quality_gate round 1 · approved (Q1–Q6, Q8–Q10 pass; Q7 n/a, no chaos script)
+- 2026-12-21 · pr_open · [#3](https://github.com/jpaulodev/card-ledger/pull/3) opened for human review; minor findings CR1-2, CR1-3, CR1-4, CR2-1 listed in the PR (CR2-1 still open)
