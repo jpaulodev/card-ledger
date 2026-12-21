@@ -22,7 +22,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-003 | Agents: `discovery`, `backend-engineer`, `frontend-engineer`, `code-reviewer`, `quality-gate`, `uat-validator` | main session | done | — | 2026-12-21 |
 | T-004 | Workflows `deliver` and `uat` (saved workflows, run as `/deliver` and `/uat`) | main session | done | — | 2026-12-21 |
 | T-005 | GitHub repository and PR template | main session | done | [jpaulodev/card-ledger](https://github.com/jpaulodev/card-ledger) (private) | 2026-12-21 |
-| T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | todo | — | 2026-12-21 |
+| T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | in_progress | `feat/T-006-health-endpoint` | 2026-12-21 |
 
 ### E1 — Ledger core (pipeline)
 
@@ -88,3 +88,29 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-004 · `deliver.js` and `uat.js` written and syntax-checked; entry-point skills dropped (a saved workflow is its own command); registration pending `/reload-skills`
 - 2026-12-21 · T-004 · agents and `/deliver`, `/uat` registered in the session
 - 2026-12-21 · T-005 · private repository created with João's approval, `main` pushed over HTTPS; template use is verified by T-006's PR
+
+### T-006 — Pipeline smoke test: `GET /health` with database connectivity
+
+**Type:** feature · **Domains:** backend · **Branch:** feat/T-006-health-endpoint
+
+**Acceptance criteria**
+- AC1: With Postgres reachable at `DATABASE_URL`, `GET /health` returns `200`, content-type `application/json`, body exactly `{"status":"ok","database":"up"}`.
+- AC2: With `DATABASE_URL` unreachable (e.g. `postgres://ledger:ledger@127.0.0.1:1/ledger`), `GET /health` returns `503` within 5 s with body exactly `{"status":"degraded","database":"down"}` (no error message, stack or connection details); the server keeps answering subsequent requests.
+- AC3: `buildServer` (`src/http/server.ts`) returns a Fastify instance testable with `app.inject()` without listening on a port.
+- AC4: `PORT=<p> npm start` serves `GET /health` on port `<p>` (default 3000); `npm run dev` runs the same server in tsx watch mode.
+- AC5: SIGTERM or SIGINT stops the server, closes the pg pool and exits with code 0 within 5 s.
+- AC6: `npm run check` exits 0 with Postgres running.
+
+**Checklist**
+- [ ] backend: `src/db/pool.ts` — `createPool(databaseUrl)` with `connectionTimeoutMillis` and a pool `error` handler; `pingDatabase(pool)` runs `select 1` → boolean
+- [ ] backend: `src/http/server.ts` — `buildServer({ pingDatabase, logger })`, no `listen`, no import from `src/db`
+- [ ] backend: `GET /health` route — 200 / 503 with the exact bodies above
+- [ ] backend: `src/main.ts` — config, pool, server, `listen({ port })`, SIGTERM/SIGINT → `app.close()` then `pool.end()`, exit 0, guarded against double signal
+- [ ] backend: `package.json` scripts `start` (`tsx src/main.ts`) and `dev` (`tsx watch src/main.ts`)
+- [ ] backend: `test/integration/health.test.ts` (AC1–AC3) and `test/integration/shutdown.test.ts` (AC4–AC5)
+- [ ] backend: `npm run check` green (AC6)
+
+**History**
+- 2026-12-21 · intake · row added via `/deliver`, owner backend-engineer
+- 2026-12-21 · discovery · brief written
+- 2026-12-21 · in_progress · branch `feat/T-006-health-endpoint` created from `main`
