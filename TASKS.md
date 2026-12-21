@@ -20,9 +20,9 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-001 | Repository scaffold: git, TypeScript, Biome, Vitest, Docker Compose, `npm run check` | main session | done | — | 2026-12-21 |
 | T-002 | Knowledge skills: `ledger-domain`, `project-standards`, `task-tracking` | main session | done | — | 2026-12-21 |
 | T-003 | Agents: `discovery`, `backend-engineer`, `frontend-engineer`, `code-reviewer`, `quality-gate`, `uat-validator` | main session | done | — | 2026-12-21 |
-| T-004 | Workflows `deliver` and `uat` (saved workflows, run as `/deliver` and `/uat`) | main session | in_progress | — | 2026-12-21 |
-| T-005 | GitHub repository and PR template (**waits for João's approval to create the repository**) | main session | todo | — | 2026-12-21 |
-| T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | pipeline | todo | — | 2026-12-21 |
+| T-004 | Workflows `deliver` and `uat` (saved workflows, run as `/deliver` and `/uat`) | main session | done | — | 2026-12-21 |
+| T-005 | GitHub repository and PR template | main session | done | [jpaulodev/card-ledger](https://github.com/jpaulodev/card-ledger) (private) | 2026-12-21 |
+| T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | todo | — | 2026-12-21 |
 
 ### E1 — Ledger core (pipeline)
 
@@ -86,3 +86,5 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-002 · skills `ledger-domain`, `project-standards`, `task-tracking` written; sign convention fixed (balance = in − out)
 - 2026-12-21 · T-003 · six agents written; reviewers have no Edit/Write; skills preloaded via `skills:` frontmatter
 - 2026-12-21 · T-004 · `deliver.js` and `uat.js` written and syntax-checked; entry-point skills dropped (a saved workflow is its own command); registration pending `/reload-skills`
+- 2026-12-21 · T-004 · agents and `/deliver`, `/uat` registered in the session
+- 2026-12-21 · T-005 · private repository created with João's approval, `main` pushed over HTTPS; template use is verified by T-006's PR
