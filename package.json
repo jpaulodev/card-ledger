@@ -4,6 +4,8 @@
   "description": "Card-transaction ledger that stays correct under duplicated, out-of-order network events",
   "main": "index.js",
   "scripts": {
+    "start": "tsx src/main.ts",
+    "dev": "tsx watch src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc",
     "lint": "biome lint .",
