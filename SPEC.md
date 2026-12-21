@@ -141,7 +141,8 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 
 - Request: `{ "name": string (1..200 chars), "initial_funding_cents": integer >= 0 }` (safe integer; unknown fields rejected).
 - `201 { "id": uuid, "name", "initial_funding_cents" }`. The company, its four accounts and, when `initial_funding_cents > 0`, one `funding → available` transfer are written in one database transaction. Zero funding creates no transfer.
-- `422 { "error": "invalid_payload", "issues": [...] }` for an invalid body; nothing is written.
+- `422 { "error": "invalid_payload", "issues": [...] }` for a body that parses but fails validation; nothing is written. `name` length is counted in UTF-16 code units and `name` must not contain U+0000.
+- `400 { "error": "bad_request", "message" }` when the body cannot be parsed (malformed JSON, or an empty body sent as `application/json`), and `415` with the same shape for a content type the server has no parser for. Nothing is written.
 - `500 { "error": "internal_error" }` on any unexpected failure, with no internal detail; nothing is written.
 
 ### A9. Invariants

@@ -3,7 +3,13 @@ import { z } from 'zod';
 import type { CreateCompany } from '../../ledger/companies.ts';
 
 const CreateCompanyBody = z.strictObject({
-  name: z.string().min(1).max(200),
+  // Postgres text cannot store U+0000; rejecting it here keeps it a 422 instead of a 500.
+  // Length is counted in UTF-16 code units, which is never fewer than the DB CHECK's code points.
+  name: z
+    .string()
+    .min(1)
+    .max(200)
+    .refine((name) => !name.includes('\u0000'), { message: 'name must not contain U+0000' }),
   // z.int() is bounded to the safe integer range, so cents never lose precision.
   initial_funding_cents: z.int().min(0),
 });

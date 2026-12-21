@@ -117,6 +117,7 @@ describe('POST /companies', () => {
     ['name missing', { initial_funding_cents: 100 }],
     ['name empty', { name: '', initial_funding_cents: 100 }],
     ['name not a string', { name: 42, initial_funding_cents: 100 }],
+    ['name containing a NUL character', { name: 'Ac\u0000me', initial_funding_cents: 100 }],
     ['name longer than 200 chars', { name: 'x'.repeat(201), initial_funding_cents: 100 }],
     ['unknown extra field', { name: 'Acme', initial_funding_cents: 100, currency: 'USD' }],
     ['body is an array', [{ name: 'Acme', initial_funding_cents: 100 }]],
@@ -132,6 +133,48 @@ describe('POST /companies', () => {
       expect(body.error).toBe('invalid_payload');
       expect(Array.isArray(body.issues)).toBe(true);
       expect(body.issues.length).toBeGreaterThan(0);
+      expect(await countAllRows(pool)).toEqual(EMPTY);
+    },
+  );
+
+  const unparseableBodies: Array<[string, number, string | undefined, string]> = [
+    ['malformed JSON', 400, 'application/json', '{"name":"Acme",'],
+    ['empty body with a JSON content type', 400, 'application/json', ''],
+    [
+      'unsupported content type',
+      415,
+      'application/x-www-form-urlencoded',
+      'name=Acme&initial_funding_cents=100',
+    ],
+  ];
+
+  it('AC7: rejects a text/plain body with 422 invalid_payload and writes nothing', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/companies',
+      headers: { 'content-type': 'text/plain' },
+      body: '{"name":"Acme","initial_funding_cents":100}',
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json().error).toBe('invalid_payload');
+    expect(await countAllRows(pool)).toEqual(EMPTY);
+  });
+
+  it.each(unparseableBodies)(
+    'AC7: rejects an unparseable body (%s) with %i bad_request and writes nothing',
+    async (_, status, contentType, rawBody) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/companies',
+        headers: contentType === undefined ? {} : { 'content-type': contentType },
+        body: rawBody,
+      });
+
+      expect(response.statusCode).toBe(status);
+      const body = response.json();
+      expect(body.error).toBe('bad_request');
+      expect(typeof body.message).toBe('string');
       expect(await countAllRows(pool)).toEqual(EMPTY);
     },
   );
