@@ -26,6 +26,17 @@ web/          dashboard, talks to the API over HTTP only
 
 `domain` must never import `db`, `ledger` or `http`.
 
+## Code style
+
+Decided by João on 2026-12-21 and enforced by Biome through `npm run check`, so the quality gate fails code that breaks them:
+
+- Single quotes in `.ts` and `.js` (Biome keeps double quotes only when the string contains a single quote). Double quotes for JSX attributes.
+- Semicolons always. 2-space indentation. Line width 100.
+- `any` is a lint error everywhere (`noExplicitAny`).
+- `console` is a lint error in `src/` (`noConsole`); allowed in `scripts/` and `test/`.
+
+Run `npx biome check --write .` to apply formatting. `.claude/workflows/*.js` are outside Biome (it cannot parse their top-level `return`); keep them in the same style by hand.
+
 ## Code
 
 - Money: integers in cents only (see `ledger-domain`).
@@ -33,7 +44,7 @@ web/          dashboard, talks to the API over HTTP only
 - Validate every HTTP input with zod at the route; inside, trust the types.
 - Errors: domain anomalies are data, not exceptions. Throw only for programmer errors or infrastructure failures. HTTP layer maps known errors to status codes; unknown errors → 500 with no internal detail in the body.
 - No `any`, no non-null `!` without a comment saying why it is safe, no `@ts-ignore`.
-- No `console.log` in `src/` (use the Fastify logger). Scripts may print.
+- No `console` in `src/` (use the Fastify logger); Biome enforces it. Scripts may print.
 - Names say what things are; comments say why, not what.
 - Files stay focused; a file growing past ~250 lines is a signal to split.
 
@@ -48,7 +59,7 @@ web/          dashboard, talks to the API over HTTP only
 
 ## Git
 
-- Branch: `feat/T-123-short-slug` or `fix/T-123-short-slug`, from up-to-date `main`.
+- Branch: `feat/T-123-short-slug`, `fix/T-123-short-slug` or `chore/T-123-short-slug`, from up-to-date `main`.
 - Conventional commits: `feat(ledger): …`, `fix(http): …`, `test(domain): …`, `docs: …`, `chore: …`. Reference the task id in the body.
 - Small commits; tests in the same commit as the code they cover.
 - End commit messages with the attribution line the session provides.

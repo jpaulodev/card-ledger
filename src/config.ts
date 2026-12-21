@@ -1,7 +1,7 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 const ConfigSchema = z.object({
-  DATABASE_URL: z.string().url().default("postgres://ledger:ledger@localhost:5433/ledger"),
+  DATABASE_URL: z.string().url().default('postgres://ledger:ledger@localhost:5433/ledger'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 });
 

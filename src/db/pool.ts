@@ -1,4 +1,4 @@
-import pg from "pg";
+import pg from 'pg';
 
 // Keeps an unreachable or blackholed database from stalling /health past its 5 s budget.
 const CONNECTION_TIMEOUT_MS = 2000;
@@ -20,14 +20,14 @@ export function createPool(
     connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
     query_timeout: QUERY_TIMEOUT_MS,
   });
-  pool.on("error", onIdleClientError);
+  pool.on('error', onIdleClientError);
   return pool;
 }
 
 /** Returns true when the database answers `select 1`, false on any failure. */
 export async function pingDatabase(pool: pg.Pool): Promise<boolean> {
   try {
-    await pool.query("select 1");
+    await pool.query('select 1');
     return true;
   } catch {
     return false;

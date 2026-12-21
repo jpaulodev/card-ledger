@@ -1,9 +1,9 @@
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
-import { type PingDatabase, registerHealthRoute } from "./routes/health.ts";
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { type PingDatabase, registerHealthRoute } from './routes/health.ts';
 
 export interface ServerDeps {
   pingDatabase: PingDatabase;
-  logger?: FastifyServerOptions["logger"];
+  logger?: FastifyServerOptions['logger'];
 }
 
 /** Builds the HTTP app without listening, so tests can drive it with `app.inject()`. */
