@@ -29,7 +29,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | in_progress | `feat/T-101-schema-and-onboarding` | 2026-12-21 |
+| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | code_review | `feat/T-101-schema-and-onboarding` | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | todo | — | 2026-12-21 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
@@ -138,17 +138,18 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - AC7: An invalid body (bad or missing `initial_funding_cents`: negative, float, string, or above MAX_SAFE_INTEGER; bad or missing `name`; unknown fields) returns 422 `{"error":"invalid_payload","issues":[...]}` and writes nothing. If an insert fails mid-onboarding, nothing is persisted and the response is 500 with no internal detail.
 
 **Checklist**
-- [ ] backend: `src/db/migrations/0001_initial_schema.sql`: five tables, CHECK/UNIQUE/FK constraints, indexes on `transfers(from_account_id)`, `transfers(to_account_id)`, `transfers(card_transaction_id)` and `card_events(network_transaction_id)`, and an immutability trigger on `card_events`
-- [ ] backend: `src/db/migrate.ts`: `migrate(pool, dir?)` with an advisory lock, numeric ordering, filename validation and one transaction per file
-- [ ] backend: `scripts/migrate.ts` and the `npm run db:migrate` script
-- [ ] backend: `src/ledger/balances.ts`: balance = Σ to − Σ from, bigint strings parsed with a safe-integer check
-- [ ] backend: `src/ledger/companies.ts`: `createCompany` in one DB transaction (one client, BEGIN/COMMIT/ROLLBACK, release)
-- [ ] backend: `src/http/routes/companies.ts`: zod strict schema, 201 / 422 / 500; `createCompany` injected through `ServerDeps` and wired in `src/main.ts`
-- [ ] backend: Vitest globalSetup runs migrations; AC1–AC2 use a scratch database; existing health tests updated for the new `ServerDeps`
-- [ ] backend: tests `AC1`–`AC7` named by criterion; `npm run check` green
-- [ ] backend: SPEC.md A8 documents the `POST /companies` contract
+- [x] backend: `src/db/migrations/0001_initial_schema.sql`: five tables, CHECK/UNIQUE/FK constraints, indexes on `transfers(from_account_id)`, `transfers(to_account_id)`, `transfers(card_transaction_id)` and `card_events(network_transaction_id)`, and an immutability trigger on `card_events`
+- [x] backend: `src/db/migrate.ts`: `migrate(pool, dir?)` with an advisory lock, numeric ordering, filename validation and one transaction per file
+- [x] backend: `scripts/migrate.ts` and the `npm run db:migrate` script
+- [x] backend: `src/ledger/balances.ts`: balance = Σ to − Σ from, bigint strings parsed with a safe-integer check
+- [x] backend: `src/ledger/companies.ts`: `createCompany` in one DB transaction (one client, BEGIN/COMMIT/ROLLBACK, release)
+- [x] backend: `src/http/routes/companies.ts`: zod strict schema, 201 / 422 / 500; `createCompany` injected through `ServerDeps` and wired in `src/main.ts`
+- [x] backend: Vitest globalSetup runs migrations; AC1–AC2 use a scratch database; existing health tests updated for the new `ServerDeps`
+- [x] backend: tests `AC1`–`AC7` named by criterion; `npm run check` green
+- [x] backend: SPEC.md A8 documents the `POST /companies` contract
 
 **History**
 - 2026-12-21 · intake · row in E1 picked up via `/deliver`, owner backend-engineer
 - 2026-12-21 · discovery · brief written
 - 2026-12-21 · in_progress · branch `feat/T-101-schema-and-onboarding` created from `main`
+- 2026-12-21 · code_review · implemented tests first; 49 new tests (AC1–AC7 plus `parseCents` unit tests), `npm run check` green with Postgres up (7 files, 58 tests); SPEC A6/A8 updated. Note for T-201: no constraint stops a transfer between accounts of different companies
