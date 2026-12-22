@@ -32,7 +32,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
-| T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | pr_open | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
+| T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | done | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E2 — Proof (pipeline)
@@ -196,3 +196,5 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-22 · code_review round 1 · approved → quality_gate
 - 2026-12-22 · quality_gate round 1 · approved → pr_open · [#6](https://github.com/jpaulodev/card-ledger/pull/6)
 - 2026-12-22 · pr_open · rule change approved by João: OVER_CAPTURE compares with max(0, authorized − reversed), so an over-reversal with nothing captured is no longer flagged as over-capture; SPEC A5, skill, code and tests updated by the main session, outside the review loop
+- 2026-12-22 · merged · PR #6 merged into `main` (8c17bca)
+- 2026-12-22 · uat · passed: AC1–AC6 on `main` by calling the exported `project` from a script outside the repository (no HTTP surface until T-103, so no server or database was started): every listed position and anomaly list matched; 2,500 generated lists, 207,038 calls over permutations with frozen input, 0 order mismatches, 0 mutations, 0 differences from an independent SPEC A5 oracle; per-type sum of MAX_SAFE_INTEGER accepted and one above throws `RangeError` in every order → done
