@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Card Ledger</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Card Ledger</h1>
+      <label>Company <select id="company"></select></label>
+      <button type="button" id="new-company">New company with $1,000</button>
+      <p id="invariants" role="status"></p>
+    </header>
+
+    <p id="error" class="bad" role="alert" hidden></p>
+
+    <section class="balance" aria-label="Balance">
+      <div id="bar" aria-hidden="true">
+        <span class="available"></span><span class="pending"></span><span class="posted"></span>
+      </div>
+      <dl>
+        <div class="available"><dt>Available</dt><dd id="available">–</dd></div>
+        <div class="pending"><dt>Pending, on hold</dt><dd id="pending">–</dd></div>
+        <div class="posted"><dt>Posted, spent</dt><dd id="posted">–</dd></div>
+      </dl>
+    </section>
+
+    <main>
+      <section aria-labelledby="purchases-title">
+        <h2 id="purchases-title">Purchases</h2>
+        <ol id="purchases"></ol>
+        <p id="no-purchases" class="muted">No purchases yet.</p>
+      </section>
+    </main>
+  </body>
+</html>

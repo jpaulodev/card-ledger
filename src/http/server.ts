@@ -10,6 +10,7 @@ import { registerEventRoutes } from './routes/events.ts';
 import { type PingDatabase, registerHealthRoute } from './routes/health.ts';
 import { registerInvariantsRoute } from './routes/invariants.ts';
 import { registerListingRoutes } from './routes/listings.ts';
+import { registerPageRoutes } from './routes/page.ts';
 import { registerTransactionRoutes } from './routes/transactions.ts';
 
 export interface ServerDeps {
@@ -52,5 +53,6 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   registerInvariantsRoute(app, deps.checkInvariants);
   registerTransactionRoutes(app, deps.getTransactionDetail);
   registerListingRoutes(app, deps.listCompanies, deps.listCompanyTransactions);
+  registerPageRoutes(app);
   return app;
 }
