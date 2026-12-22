@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { loadConfig } from './config.ts';
 import { createPool, pingDatabase } from './db/pool.ts';
 import { buildServer } from './http/server.ts';
+import { getCompanyBalance } from './ledger/balances.ts';
 import { createCompany } from './ledger/companies.ts';
+import { ingestEvent } from './ledger/ingest.ts';
 
 // Composition root: the only module that wires db and http together.
 const config = loadConfig();
@@ -14,6 +16,8 @@ const pool = createPool(config.DATABASE_URL, (error) => {
 app = buildServer({
   pingDatabase: () => pingDatabase(pool),
   createCompany: (input) => createCompany(pool, input),
+  getCompanyBalance: (companyId) => getCompanyBalance(pool, companyId),
+  ingestEvent: (event) => ingestEvent(pool, event),
   logger: true,
 });
 const server = app;

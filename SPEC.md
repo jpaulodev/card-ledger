@@ -63,7 +63,25 @@ With option A the final position is a function of the **set** of events, not of 
 | `final` | Captures only. `true` releases whatever hold remains. Default `true`. |
 | `occurred_at` | Network timestamp. Stored, never used for ordering. |
 
-Responses: `201` applied · `200` duplicate (same id, same payload) · `409` same id with a different payload · `422` invalid payload, unknown company, or company mismatch within a transaction.
+Responses: `201` applied · `200` duplicate (same id, same payload) · `409` same id with a different payload · `422` invalid payload, unknown company, company mismatch within a transaction, or amount out of range.
+
+`POST /events` contract:
+
+- Every field is required except `final`. Unknown fields are rejected, and so is `final` on anything but a capture.
+- `event_id` and `network_transaction_id` are 1 to 200 characters (UTF-16 code units) of well-formed Unicode (no unpaired surrogates) without U+0000. `company_id` is a UUID in either case. `amount_cents` is a safe integer.
+- `occurred_at` is an ISO 8601 date and time with seconds and an offset (`Z` or `±hh:mm`), whose UTC year is between 0001 and 9999. It is kept with millisecond precision; further digits are dropped.
+- `201 { "event_id", "status": "applied" }`.
+- `200 { "event_id", "status": "duplicate" }`. Nothing is written.
+- `409 { "error": "event_conflict", "event_id" }`. Nothing is written.
+- `422 { "error": "invalid_payload", "issues": [...] }` for a body that parses but fails validation.
+- `422 { "error": "unknown_company" }` when no company has that id.
+- `422 { "error": "company_mismatch" }` when the transaction already belongs to another company. The first event stored fixes the company.
+- `422 { "error": "amount_out_of_range" }` when the event would push the transaction's sum for its type past the safe integer range (`project()` throws `RangeError`).
+- `400`, `415` and `500` behave as for `POST /companies` (A8). A `500` can follow a commit whose answer was lost, so re-sending is always the right reaction: it gets `200` or `201`.
+
+**Same payload** means that the SHA-256 over all the validated, normalized fields is equal: `final` with its default applied, `company_id` in lower case, `occurred_at` as a UTC instant. JSON key order, an omitted `final: true` and another offset for the same instant are therefore not conflicts.
+
+**A rejected event is not stored.** The whole database transaction rolls back, and the event is evaluated from scratch if it is sent again. `amount_out_of_range` is the one exception to order independence: which event crosses the limit, and is rejected, depends on arrival. It takes amounts near 90 trillion dollars.
 
 ### A5. Projection
 
@@ -116,14 +134,14 @@ Decisions:
 
 One database transaction per event:
 
-1. Insert into `card_events` with `ON CONFLICT (event_id) DO NOTHING`. If nothing was inserted, compare payload hashes and answer `200` or `409`. Stop.
+1. Insert into `card_events` with `ON CONFLICT (event_id) DO NOTHING`. If nothing was inserted, compare payload hashes (A4) and answer `200` or `409`. Stop.
 2. Upsert the `card_transactions` row and lock it with `SELECT … FOR UPDATE`.
 3. Load all events of that transaction and run `project`.
 4. Read the current position from `transfers` for that transaction.
 5. Insert transfers for the difference:
    - hold up: `available → pending`; hold down: `pending → available`
    - posted up: `available → settlement`; posted down: `settlement → available`
-6. Commit.
+6. Commit. Any other outcome (duplicate, conflict, `422`, failure) rolls back and leaves nothing behind.
 
 Isolation is `READ COMMITTED`. It is enough because every writer for a transaction queues on the same row lock, and the statement that loads events runs after the lock is granted, so it sees everything committed before it. Two concurrent inserts of the same `event_id` are serialized by the unique index.
 
@@ -144,6 +162,12 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 - `422 { "error": "invalid_payload", "issues": [...] }` for a body that parses but fails validation; nothing is written. `name` length is counted in UTF-16 code units and `name` must not contain U+0000.
 - `400 { "error": "bad_request", "message" }` when the body cannot be parsed (malformed JSON, or an empty body sent as `application/json`), and `415` with the same shape for a content type the server has no parser for. Nothing is written.
 - `500 { "error": "internal_error" }` on any unexpected failure, with no internal detail; nothing is written.
+
+`GET /companies/:id/balance` contract:
+
+- `200 { "available_cents", "pending_cents", "posted_cents" }`, all integers. `posted_cents` is the balance of the `settlement` account. `available_cents` may be negative (A2).
+- `404 { "error": "company_not_found" }` for an unknown or malformed id.
+- A URL that is not valid percent-encoding (`/companies/%zz/balance`) never reaches a route: the router answers `400` with Fastify's default error body.
 
 ### A9. Invariants
 

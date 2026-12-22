@@ -1,17 +1,27 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import type { GetCompanyBalance } from '../ledger/balances.ts';
 import type { CreateCompany } from '../ledger/companies.ts';
+import type { IngestEvent } from '../ledger/ingest.ts';
 import { registerCompanyRoutes } from './routes/companies.ts';
+import { registerEventRoutes } from './routes/events.ts';
 import { type PingDatabase, registerHealthRoute } from './routes/health.ts';
 
 export interface ServerDeps {
   pingDatabase: PingDatabase;
   createCompany: CreateCompany;
+  getCompanyBalance: GetCompanyBalance;
+  ingestEvent: IngestEvent;
   logger?: FastifyServerOptions['logger'];
 }
 
 /** Builds the HTTP app without listening, so tests can drive it with `app.inject()`. */
 export function buildServer(deps: ServerDeps): FastifyInstance {
-  const app = Fastify({ logger: deps.logger ?? false });
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    // Above Node's own header limit, so a malformed id of any length reaches its route's 404
+    // instead of the router's (which kicks in at 100 characters by default).
+    routerOptions: { maxParamLength: 16_384 },
+  });
 
   // Fastify's default handler echoes `error.message`, which for a database error carries SQL
   // details. Client errors raised by Fastify itself (bad JSON, unsupported media type) keep their
@@ -27,6 +37,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   });
 
   registerHealthRoute(app, deps.pingDatabase);
-  registerCompanyRoutes(app, deps.createCompany);
+  registerCompanyRoutes(app, deps.createCompany, deps.getCompanyBalance);
+  registerEventRoutes(app, deps.ingestEvent);
   return app;
 }
