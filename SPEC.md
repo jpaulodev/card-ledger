@@ -225,9 +225,25 @@ How they are checked:
 - **Unit tests** for `project`: hand-written cases with hand-computed results, including the hotel case and each anomaly.
 - **Property tests** (fast-check): for any generated event set, every permutation with duplicates, applied incrementally, ends at the same position as `project` on the whole set.
 - **Integration tests** against Postgres: duplicates, conflicting payload, out-of-order arrival, concurrent events on one transaction.
-- **Chaos simulator** (`npm run chaos`): generates about 1,000 events across scenarios, duplicates about 30%, shuffles, sends them 50 at a time, then calls `/invariants` and compares balances against an in-memory reference run in canonical order.
+- **Chaos simulator** (`npm run chaos`): generates about 1,000 events across scenarios, duplicates about 30%, shuffles, sends them 50 at a time, then calls `/invariants` and compares balances against an in-memory reference run in canonical order. By default that is 1,000 unique events plus 300 repeated copies.
 
 The simulator proves the plumbing: idempotency, locking and convergence under concurrency. It reuses `project`, so it does not prove the projection rules themselves; the hand-written unit tests do that.
+
+Running the simulator:
+
+```
+npm run db:up && npm run db:migrate
+npm start                              # one terminal
+npm run chaos                          # another terminal
+```
+
+- `--events <n>` sets the unique events (1 to 10000, default 1000). `--seed <n>` repeats a run (0 to 4294967295, random by default; the report prints it). `--url <base>` is the server's scheme, host and port; without it the address is `http://localhost:$PORT`, or port 3000.
+- If another program holds port 3000: `PORT=3100 npm start`, then `npm run chaos -- --url http://localhost:3100`. The simulator sends nothing unless `GET /health` answers exactly as in A8.
+- It is an HTTP client of a running server. It creates its own five companies and only adds data through the API, so it can run on a database that already has data, and again with the same seed (ids carry a random part that does not come from the seed). The data it adds stays there.
+- It ends in `PASS` with exit code 0, or in `FAIL` with exit code 1. Bad flags also exit 1. It fails when an event gets anything but `201` or `200`; when the number of `201` or `200` answers is not the number of unique events or copies, or one event gets `201` twice; when an answer breaks the A8 contract; when a request gets no answer within 10 s (it then stops sending); when an invariant fails, or did not examine this run's data; or when any available, pending or posted balance differs from the reference.
+- Nothing is retried. If the machine stalls, the server's own 2 s database timeouts can answer `500`, which is reported as a failure like any other.
+- `/invariants` covers the whole database. A violation that was already there before the run, by the same difference and in data the run did not write, is reported as outside this run and does not fail it. Any other violation does, including an old one that changed during the run.
+- The seed fixes the events and the order they are sent in, not how the server interleaves 50 concurrent requests. Repeating a seed repeats the input, not the exact arrival order.
 
 ### A11. Stack and layout
 
@@ -239,7 +255,7 @@ src/db/         pool, migrate, migrations/  SQL lives here
 src/ledger/     ingest, balances, invariants
 src/http/       server, routes, schemas
 src/main.ts     composition root: config, pool, server, signals
-scripts/        chaos.ts
+scripts/        chaos.ts, chaos/            simulator: CLI; workload, reference, HTTP client, report
 test/           unit/, integration/
 web/            dashboard (optional, epic E3)
 .claude/        agents/, skills/, workflows/

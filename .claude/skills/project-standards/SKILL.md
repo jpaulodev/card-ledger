@@ -93,7 +93,7 @@ A PR over 500 lines is too hard to review well (João, 2026-12-21, after T-101's
 | Q4 | No leftover debug code or secrets | `grep -rnE "console\.log|debugger|\.only\(|TODO|FIXME" src` — each hit justified or removed; no credentials in diff |
 | Q5 | Money handled as integers | No `parseFloat`, `toFixed`, `/ 100`, or `numeric`/`real`/`double` in diff |
 | Q6 | SQL is parameterized; schema changes are new migrations | Read the diff |
-| Q7 | Ledger invariants still hold | When `src/ledger`, `src/db` or `src/domain` changed and the chaos script exists: `npm run chaos -- --events 200` exits 0 |
+| Q7 | Ledger invariants still hold | When `src/ledger`, `src/db` or `src/domain` changed and the chaos script exists: `npm run chaos -- --events 200` exits 0. The server must be running (`npm start`); `--url http://localhost:<port>` selects it when it is not on port 3000 |
 | Q8 | TASKS.md row is current and has a history line for this round | Read TASKS.md |
 | Q9 | Docs updated if behaviour or commands changed | README / SPEC.md touched when needed |
 | Q10 | Commits follow the convention and reference the task | `git log <base>..HEAD --format=%s%n%b` |
