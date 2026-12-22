@@ -14,9 +14,9 @@
 | No stored balance, so nothing can drift | Reads get slower as history grows; snapshots would fix it |
 | Strange events (a capture with no authorization) are flagged, never refused: the money already moved | Available balance can go negative |
 
-**Proof.** `npm run chaos` sends 1,300 shuffled, duplicated, concurrent requests and compares every balance with a reference computed in memory. `GET /invariants` checks the ledger with the same rules written a second time, in SQL. The tests also corrupt the ledger on purpose, to show that these checks can fail.
+**Proof.** A web page shows the ledger live and can send events out of order. `npm run chaos` sends 1,300 shuffled, duplicated, concurrent requests and compares every balance with a reference computed in memory. `GET /invariants` checks the ledger with the same rules written a second time, in SQL. The tests also corrupt the ledger on purpose, to show that these checks can fail.
 
-**How I used AI.** I built it with Claude Code, starting from a spec that I approved before any product code. I set up a small delivery pipeline of agents: discovery, engineer, code reviewer, quality gate, and acceptance testing after the merge. The reviewers have no editing tools; they can only send code back. Every feature reached `main` through a pull request. I decided the scope, the rules and what got merged.
+**How I used AI.** I built it with Claude Code, starting from a spec that I approved before any product code. I set up a small delivery pipeline of agents: discovery, engineer, code reviewer, quality gate, and acceptance testing after the merge. The reviewers have no editing tools; they can only send code back. Every feature reached `main` through a pull request; the web page, added last, skipped the agent reviews for time. I decided the scope, the rules and what got merged.
 
 - *It caught real bugs.* Review found migrations that would time out behind a lock, and a simulator that could print PASS while an old error was growing.
 - *It needed steering.* After a 1,290-line pull request I added a 500-line limit, and an automatic check that later stopped an oversized one. One rule in the spec I had approved was wrong, and the AI implemented it faithfully: it flagged an over-capture when nothing had been captured.

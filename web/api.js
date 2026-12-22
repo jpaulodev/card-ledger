@@ -26,3 +26,6 @@ export const listPurchases = async (companyId) =>
   (await call(`${company(companyId)}/transactions`)).transactions;
 export const readPurchase = (id) => call(`/transactions/${encodeURIComponent(id)}`);
 export const readInvariants = () => call('/invariants');
+
+/** Answers 'applied' or 'duplicate'. Sending the same object again is a repeated delivery. */
+export const sendEvent = async (event) => (await call('/events', event)).status;

@@ -46,7 +46,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-301 | Dashboard: balances, purchases, invariants, sending events, chaos button | main session | pr_open | [#19](https://github.com/jpaulodev/card-ledger/pull/19) (1/3), feat/T-301-2-page (2/3), feat/T-301-3-send-and-chaos (3/3) | 2026-12-22 |
+| T-301 | Dashboard: balances, purchases, invariants, sending events, chaos button | main session | pr_open | [#19](https://github.com/jpaulodev/card-ledger/pull/19) (1/3), [#20](https://github.com/jpaulodev/card-ledger/pull/20) (2/3), [#21](https://github.com/jpaulodev/card-ledger/pull/21) (3/3) | 2026-12-22 |
 
 ### E4 — Submission (direct and João)
 
@@ -344,8 +344,9 @@ Slices 2 (the HTTP client) and 3 (the command), `npm run chaos`
 **Checklist**
 - [x] backend: the two list endpoints (AC1, AC2, AC3)
 - [x] frontend: balance and purchases (AC4)
-- [ ] frontend: sending events and chaos (AC5, AC6, AC7)
+- [x] frontend: sending events and chaos (AC5, AC6, AC7)
 
 **History**
 - 2026-12-22 · intake · João: the role is full stack and a page demonstrates the ledger better than a terminal. Scope changed from read-only: the page also sends events and runs chaos. Built directly instead of through `/deliver`, because the deadline is today
 - 2026-12-22 · slices · the page came to about 890 lines, over the 500 limit, so it is two pull requests: showing the ledger, then sending events and chaos
+- 2026-12-22 · verification · 342 tests pass; `npm run chaos` ends in PASS; in a browser, AC7 holds and the page reports a failure when a balance is changed by one cent. No independent code review or quality gate

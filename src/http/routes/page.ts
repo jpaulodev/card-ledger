@@ -4,7 +4,19 @@ import type { FastifyInstance } from 'fastify';
 const WEB = new URL('../../../web/', import.meta.url);
 
 /** The whole page (SPEC A12). Only these files are served, so no path from a URL reaches disk. */
-const FILES = ['index.html', 'styles.css', 'app.js', 'view.js', 'api.js', 'money.js'];
+const FILES = [
+  'index.html',
+  'styles.css',
+  'tools.css',
+  'app.js',
+  'view.js',
+  'send.js',
+  'chaos-view.js',
+  'chaos.js',
+  'chaos-plan.js',
+  'api.js',
+  'money.js',
+];
 
 const TYPES = [
   ['.html', 'text/html'],
