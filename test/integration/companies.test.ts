@@ -2,10 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config.ts';
 import { createPool } from '../../src/db/pool.ts';
-import { buildServer } from '../../src/http/server.ts';
 import { getAccountBalances } from '../../src/ledger/balances.ts';
-import { createCompany } from '../../src/ledger/companies.ts';
 import { countAllRows, truncateLedger } from '../support/database.ts';
+import { buildLedgerApp } from '../support/ledger-app.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMPTY = { companies: 0, accounts: 0, card_events: 0, card_transactions: 0, transfers: 0 };
@@ -15,10 +14,7 @@ let app: FastifyInstance;
 
 beforeEach(async () => {
   await truncateLedger(pool);
-  app = buildServer({
-    pingDatabase: async () => true,
-    createCompany: (input) => createCompany(pool, input),
-  });
+  app = buildLedgerApp(pool);
 });
 
 afterEach(async () => {

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { GetCompanyBalance } from '../../ledger/balances.ts';
 import type { CreateCompany } from '../../ledger/companies.ts';
 
 const CreateCompanyBody = z.strictObject({
@@ -14,7 +15,13 @@ const CreateCompanyBody = z.strictObject({
   initial_funding_cents: z.int().min(0),
 });
 
-export function registerCompanyRoutes(app: FastifyInstance, createCompany: CreateCompany): void {
+const CompanyParams = z.object({ id: z.uuid() });
+
+export function registerCompanyRoutes(
+  app: FastifyInstance,
+  createCompany: CreateCompany,
+  getCompanyBalance: GetCompanyBalance,
+): void {
   app.post('/companies', async (request, reply) => {
     const parsed = CreateCompanyBody.safeParse(request.body);
     if (!parsed.success) {
@@ -29,6 +36,19 @@ export function registerCompanyRoutes(app: FastifyInstance, createCompany: Creat
       id: company.id,
       name: company.name,
       initial_funding_cents: company.initialFundingCents,
+    });
+  });
+
+  app.get('/companies/:id/balance', async (request, reply) => {
+    // A malformed id cannot belong to a company, so it gets the same answer as an unknown one.
+    const params = CompanyParams.safeParse(request.params);
+    const balance = params.success ? await getCompanyBalance(params.data.id) : null;
+    if (balance === null) return reply.code(404).send({ error: 'company_not_found' });
+
+    return reply.code(200).send({
+      available_cents: balance.availableCents,
+      pending_cents: balance.pendingCents,
+      posted_cents: balance.postedCents,
     });
   });
 }

@@ -29,3 +29,28 @@ export async function getAccountBalances(
   }
   return balances;
 }
+
+export interface CompanyBalance {
+  availableCents: number;
+  pendingCents: number;
+  postedCents: number;
+}
+
+export type GetCompanyBalance = (companyId: string) => Promise<CompanyBalance | null>;
+
+/** The balances a company sees (SPEC A8), or null when there is no such company. */
+export async function getCompanyBalance(
+  db: Queryable,
+  companyId: string,
+): Promise<CompanyBalance | null> {
+  // Companies are never deleted, so the two reads do not need a transaction.
+  const company = await db.query('SELECT 1 FROM companies WHERE id = $1', [companyId]);
+  if (company.rowCount === 0) return null;
+
+  const balances = await getAccountBalances(db, companyId);
+  return {
+    availableCents: balances.available,
+    pendingCents: balances.pending,
+    postedCents: balances.settlement,
+  };
+}
