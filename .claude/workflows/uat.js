@@ -35,6 +35,10 @@ const RESULT = {
     },
     bug_task_id: { type: 'string' },
     tasks_commit: { type: 'string' },
+    tasks_pr: {
+      type: 'string',
+      description: 'Link of the PR that records the result in TASKS.md; never merged here',
+    },
   },
   required: ['task_id', 'merged', 'verdict', 'criteria'],
 };
@@ -45,5 +49,5 @@ const result = await agent(
   { agentType: 'uat-validator', schema: RESULT, label: `uat ${taskId.trim()}` },
 );
 if (!result) return { status: 'failed', task_id: taskId };
-log(`${result.task_id}: ${result.verdict}`);
+log(`${result.task_id}: ${result.verdict}${result.tasks_pr ? ` — ${result.tasks_pr}` : ''}`);
 return result;

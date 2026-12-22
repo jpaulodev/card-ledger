@@ -24,13 +24,14 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-005 | GitHub repository and PR template | main session | done | [jpaulodev/card-ledger](https://github.com/jpaulodev/card-ledger) (private) | 2026-12-21 |
 | T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | done | [#1](https://github.com/jpaulodev/card-ledger/pull/1) | 2026-12-21 |
 | T-007 | Code style: single quotes, `noExplicitAny` and `noConsole` (in `src/`) as errors | main session | done | [#2](https://github.com/jpaulodev/card-ledger/pull/2) | 2026-12-21 |
-| T-008 | PR size limit: 500 counted lines (code + SQL), stacked PRs per slice | main session | pr_open | `chore/T-008-pr-size-limit` | 2026-12-21 |
+| T-008 | PR size limit: 500 counted lines (code + SQL), stacked PRs per slice | main session | done | [#4](https://github.com/jpaulodev/card-ledger/pull/4) | 2026-12-21 |
+| T-009 | No commits on `main`: UAT records its result through a PR | main session | pr_open | `chore/T-009-uat-via-pr` | 2026-12-21 |
 
 ### E1 — Ledger core (pipeline)
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | pr_open | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
+| T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | todo | — | 2026-12-21 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
@@ -69,6 +70,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-006 | A `GET /health` PR was produced by the pipeline, merged by João and passed UAT |
 | T-007 | Biome enforces João's style choices; whole repository reformatted; `npm run check` passes |
 | T-008 | `npm run pr:size` measures counted lines; discovery slices; `/deliver` opens one stacked PR per slice; gate Q11 enforces the limit |
+| T-009 | `uat-validator` commits on a `chore/T-…-uat` branch and opens a PR; nothing in the pipeline commits on `main` |
 | T-101 | Migrations create the five tables with their constraints; creating a company creates four accounts and a funding transfer |
 | T-102 | The hotel case and each anomaly pass; the permutation property holds |
 | T-103 | Duplicate returns 200, conflicting payload 409, out-of-order events converge, concurrent events on one transaction do not double-apply |
@@ -95,6 +97,8 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-007 · style rules chosen by João after T-006: single quotes, semicolons always, width 100, `noExplicitAny` and `noConsole` (src/) as errors; reformatted on a separate PR so T-006's diff stayed reviewable
 - 2026-12-21 · T-007 · PR #2 merged by João
 - 2026-12-21 · T-008 · João: PRs over 500 lines are too hard to review (T-101's PR #3 had 1,297). Decided: count code + SQL only, split into stacked PRs, PR #3 reviewed as is (381 counted lines). Workflow control flow verified with a scripted fake agent (14 scenarios)
+- 2026-12-21 · T-008 · PR #4 merged with João's go-ahead after rebasing on #3 (package.json conflict: kept both `db:migrate` and `pr:size`); a real stacked `/deliver` run is still unverified
+- 2026-12-21 · T-009 · João: never commit directly on `main`, always by PR. The T-101 UAT and T-008 done commits moved from local `main` to this branch; `uat-validator` now opens a PR for TASKS.md
 
 ### T-006 — Pipeline smoke test: `GET /health` with database connectivity
 
@@ -160,3 +164,5 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · code_review round 2 · approved → quality_gate
 - 2026-12-21 · quality_gate round 1 · approved (Q1–Q6, Q8–Q10 pass; Q7 n/a, no chaos script)
 - 2026-12-21 · pr_open · [#3](https://github.com/jpaulodev/card-ledger/pull/3) opened for human review; minor findings CR1-2, CR1-3, CR1-4, CR2-1 listed in the PR (CR2-1 still open)
+- 2026-12-21 · merged · PR #3 merged into `main` (c8be8ba)
+- 2026-12-21 · uat · passed: AC1–AC7 black-box on `main` against scratch databases (`npm run db:migrate` applied 0001 then "nothing to apply", schema dump unchanged; `migrate()` returned ["0001"] then []; bad 0002 rejected with 0001 kept, no partial table, 0003 not attempted; CLI exit 1 on unreachable or missing DB; psql SQLSTATEs 23514/23503/23505 as listed, money columns bigint; UPDATE/DELETE on card_events raise P0001, row unchanged, TRUNCATE works; curl POST /companies 201 with 4 accounts and funding→available 100000, balances sum 0; funding 0 gives no transfer; 9 invalid bodies 422 with no writes; injected transfer failure gives 500 `{"error":"internal_error"}` and nothing persisted) → done
