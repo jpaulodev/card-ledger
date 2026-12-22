@@ -68,7 +68,7 @@ Responses: `201` applied · `200` duplicate (same id, same payload) · `409` sam
 `POST /events` contract:
 
 - Every field is required except `final`. Unknown fields are rejected, and so is `final` on anything but a capture.
-- `event_id` and `network_transaction_id` are 1 to 200 characters (UTF-16 code units) without U+0000. `company_id` is a UUID in either case. `amount_cents` is a safe integer.
+- `event_id` and `network_transaction_id` are 1 to 200 characters (UTF-16 code units) of well-formed Unicode (no unpaired surrogates) without U+0000. `company_id` is a UUID in either case. `amount_cents` is a safe integer.
 - `occurred_at` is an ISO 8601 date and time with seconds and an offset (`Z` or `±hh:mm`), whose UTC year is between 0001 and 9999. It is kept with millisecond precision; further digits are dropped.
 - `201 { "event_id", "status": "applied" }`.
 - `200 { "event_id", "status": "duplicate" }`. Nothing is written.
@@ -167,6 +167,7 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 
 - `200 { "available_cents", "pending_cents", "posted_cents" }`, all integers. `posted_cents` is the balance of the `settlement` account. `available_cents` may be negative (A2).
 - `404 { "error": "company_not_found" }` for an unknown or malformed id.
+- A URL that is not valid percent-encoding (`/companies/%zz/balance`) never reaches a route: the router answers `400` with Fastify's default error body.
 
 ### A9. Invariants
 

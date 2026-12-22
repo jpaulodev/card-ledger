@@ -8,7 +8,9 @@ const NetworkId = z
   .string()
   .min(1)
   .max(200)
-  .refine((id) => !id.includes('\u0000'), { message: 'must not contain U+0000' });
+  .refine((id) => !id.includes('\u0000'), { message: 'must not contain U+0000' })
+  // Unpaired surrogates all reach Postgres as U+FFFD, so different ids would become the same one.
+  .refine((id) => id.isWellFormed(), { message: 'must be well-formed Unicode' });
 
 // Postgres rejects ISO years outside 0001-9999, and an offset can move the UTC year past either end.
 const OccurredAt = z.iso
