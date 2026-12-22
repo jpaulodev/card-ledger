@@ -1,14 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { buildServer } from '../../src/http/server.ts';
+import { buildServer, type ServerDeps } from '../../src/http/server.ts';
 import { getCompanyBalance } from '../../src/ledger/balances.ts';
 import { createCompany } from '../../src/ledger/companies.ts';
 import { ingestEvent } from '../../src/ledger/ingest.ts';
 import { checkInvariants } from '../../src/ledger/invariants.ts';
 import { getTransactionDetail } from '../../src/ledger/transactions.ts';
 
-/** The real app over a real pool, wired as in src/main.ts. */
-export function buildLedgerApp(pool: pg.Pool): FastifyInstance {
+/** The real app over a real pool, wired as in src/main.ts. `overrides` is for injecting faults. */
+export function buildLedgerApp(
+  pool: pg.Pool,
+  overrides: Partial<ServerDeps> = {},
+): FastifyInstance {
   return buildServer({
     pingDatabase: async () => true,
     createCompany: (input) => createCompany(pool, input),
@@ -17,6 +20,7 @@ export function buildLedgerApp(pool: pg.Pool): FastifyInstance {
     checkInvariants: () => checkInvariants(pool),
     getTransactionDetail: (networkTransactionId) =>
       getTransactionDetail(pool, networkTransactionId),
+    ...overrides,
   });
 }
 

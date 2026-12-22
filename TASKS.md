@@ -282,7 +282,7 @@ Slice 2, `GET /transactions/:networkTransactionId`
 
 ### T-202 — Chaos simulator (`npm run chaos`)
 
-**Type:** feature · **Domains:** backend · **Branches:** feat/T-202-1-chaos-workload (AC1–AC2), feat/T-202-2-chaos-run (AC3–AC7)
+**Type:** feature · **Domains:** backend · **Branches:** feat/T-202-1-chaos-workload (AC1–AC2), feat/T-202-2-chaos-api (HTTP client, parts of AC3, AC4 and AC6), feat/T-202-3-chaos-run (AC3–AC7)
 
 **Acceptance criteria** (balances written as available/pending/posted, in cents)
 
@@ -290,7 +290,7 @@ Slice 1, workload and reference
 - AC1: `generateWorkload({ seed, events, runId })` is deterministic: the same arguments give a deeply equal result, another `runId` changes only event and transaction ids, and another seed changes the events. For seed 42 and 1000 events it returns exactly 1000 events with unique `event_id`s and 1300 deliveries: every event at least once plus 300 repeated copies identical to their original, in an order different from the canonical one. With 200 or more events, the set covers all four event types, final and non-final captures, each of the four anomalies, and at least one transaction with 15 or more events.
 - AC2: `computeReference` returns the balances per company from the unique events in canonical order, using `project` per transaction and `available = funding - pending - posted`. Funding 100000 with the hotel case, an open authorization of 30000 and a lone non-final capture of 5000 gives 41000/30000/29000; funding 0 with a final capture of 5000 gives -5000/0/5000; a company with no events keeps its funding. Repeating an event does not change the result.
 
-Slice 2, `npm run chaos`
+Slices 2 (the HTTP client) and 3 (the command), `npm run chaos`
 - AC3: Against a running server on a non-default port, `npm run chaos -- --events 1000 --seed 42 --url http://127.0.0.1:<port>` exits 0 in under 60 s, with 1300 events sent over HTTP, 1000 answered 201, 300 answered 200 and a peak of 50 requests in flight. Output is at most 40 lines of at most 100 columns and shows the server address, the seed and the command that repeats the run; events sent, applied and duplicates; each of the three invariants with its `checked` count; reference and actual balances for each company; last line `PASS`. Without `--seed` a random seed is chosen and printed.
 - AC4: The address is `--url`, else `http://localhost:$PORT`, else port 3000. Before any write, `GET /health` must answer 200 with exactly `{"status":"ok","database":"up"}`. An unreachable address, a 503, or another program answering 200 with a different body each give a one-line explanation naming the address, exit code 1 and no POST. An unknown flag or invalid value prints the usage and exits 1 without any request.
 - AC5: The run reports `FAIL` and exits 1, naming the company, the balance, the reference and the actual value, for each corruption `/invariants` cannot see (SPEC A9): a duplicated initial funding, an unlinked `available → settlement` transfer, and a transaction's settlement transfer moved to another company's accounts. In all three the invariant lines still show ok. It also reports `FAIL` when the reference is wrong by 1 cent on a correct ledger.
@@ -302,11 +302,11 @@ Slice 2, `npm run chaos`
 - [x] backend (1): `scripts/chaos/workload.ts`: scenarios, repeated copies and send order from the seed; ids carry a per-run id that does not come from the seed
 - [x] backend (1): `scripts/chaos/reference.ts`: reference balances from `project`, with no import from `src/ledger`
 - [x] backend (1): `test/unit/chaos-workload.test.ts` and `test/unit/chaos-reference.test.ts`: AC1–AC2
-- [ ] backend (2): `scripts/chaos/api.ts`: HTTP client with a 10 s timeout and zod response schemas
-- [ ] backend (2): `scripts/chaos/run.ts`: `/health` check, `/invariants` baseline, 50 workers, verification scoped to the run
-- [ ] backend (2): `scripts/chaos/report.ts`, `scripts/chaos.ts` and the `chaos` script in `package.json`
-- [ ] backend (2): `test/integration/chaos.test.ts` and `test/unit/chaos-report.test.ts`: AC3–AC7, faults injected through the server's dependencies
-- [ ] backend (2): SPEC.md A10 (how to run, what fails, limits of the seed) and A11 (layout); `project-standards` Q7 says the server must be running
+- [x] backend (2): `scripts/chaos/api.ts`: HTTP client with a timeout and zod response schemas; `test/integration/chaos-api.test.ts`
+- [ ] backend (3): `scripts/chaos/run.ts`: `/health` check, `/invariants` baseline, 50 workers, verification scoped to the run
+- [ ] backend (3): `scripts/chaos/report.ts`, `scripts/chaos.ts` and the `chaos` script in `package.json`
+- [ ] backend (3): `test/integration/chaos.test.ts` and `test/unit/chaos-report.test.ts`: AC3–AC7, faults injected through the server's dependencies
+- [ ] backend (3): SPEC.md A10 (how to run, what fails, limits of the seed) and A11 (layout); `project-standards` Q7 says the server must be running
 - [ ] backend (each slice): `npm run check` green; `npm run pr:size -- <base>` within the limit
 
 **History**
@@ -316,3 +316,5 @@ Slice 2, `npm run chaos`
 - 2026-12-22 · code_review · slice 1: implemented tests first; 23 new unit tests (AC1–AC2), `npm run check` green with Postgres up (20 files, 230 tests); 216 counted lines. Checked by hand: removing the duplicate filter, the shuffle or the busy transaction, or letting the run id reach the seed, each fails a test
 - 2026-12-22 · quality_gate · slice 1: code review approved; handed to the quality gate
 - 2026-12-22 · slice 1 · quality gate approved in round 1 (Q7 n/a), no open minor findings; `main` merged into the branch to resolve a TASKS.md conflict; [#13](https://github.com/jpaulodev/card-ledger/pull/13) opened for human review. `pr_open` waits for the PR of slice 2
+- 2026-12-22 · in_progress · slice 2 as first implemented had 530 counted lines, over the limit, so `/deliver` stopped before its review. The main session split it, following the size rule: slice 2 is the HTTP client with 18 new tests, slice 3 the command. The code is the owner's; review and gate run on both new slices
+- 2026-12-22 · in_progress · one AC3 run in about 45 had shown 31 × `500` with sending taking 8 s. Checked with 25 runs of 1,000 events against `npm start`: all PASS, 1.1 s median, 7.7 s worst. The slow spells hit a busy machine (load average 40) and do not grow with the data; no code changed
