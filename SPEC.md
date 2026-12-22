@@ -28,6 +28,7 @@ In scope:
 - Expose available, pending and posted balances per company.
 - Flag anomalies (for example, a capture with no authorization) without losing the money movement.
 - Prove correctness with a chaos simulator and an invariant checker.
+- Show all of it on one web page, where events can also be sent by hand (A12).
 
 Out of scope, on purpose (these become "what I'd do next"):
 
@@ -150,7 +151,9 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 | Endpoint | Returns |
 |---|---|
 | `POST /companies` | Creates a company, its four accounts and an initial funding transfer (contract below) |
+| `GET /companies` | The newest 100 companies |
 | `GET /companies/:id/balance` | `available_cents`, `pending_cents`, `posted_cents` |
+| `GET /companies/:id/transactions` | The company's newest 100 purchases, each with position and anomalies |
 | `GET /transactions/:networkTransactionId` | Events, transfers, current position, anomalies |
 | `GET /invariants` | Result of each invariant check, with offending rows if any |
 | `GET /health` | Liveness and database connectivity: `200 {"status":"ok","database":"up"}`, or `503 {"status":"degraded","database":"down"}` when `select 1` fails |
@@ -162,6 +165,23 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 - `422 { "error": "invalid_payload", "issues": [...] }` for a body that parses but fails validation; nothing is written. `name` length is counted in UTF-16 code units and `name` must not contain U+0000.
 - `400 { "error": "bad_request", "message" }` when the body cannot be parsed (malformed JSON, or an empty body sent as `application/json`), and `415` with the same shape for a content type the server has no parser for. Nothing is written.
 - `500 { "error": "internal_error" }` on any unexpected failure, with no internal detail; nothing is written.
+
+`GET /companies` contract:
+
+- `200 { "companies": [{ "id", "name", "created_at" }] }`, newest first, at most 100. An empty ledger gives an empty list.
+
+`GET /companies/:id/transactions` contract:
+
+- `200`, read from one database snapshot:
+
+  ```
+  { "transactions": [{ "network_transaction_id", "created_at", "event_count",
+                       "position": { "hold_cents", "posted_cents" }, "anomalies": [...] }] }
+  ```
+
+- Newest first by `created_at` (when the purchase's first event was stored), at most 100. There is no paging: this feeds the page of A12, it is not a report.
+- `position` and `anomalies` are `project(events)`, as in the transaction detail.
+- `404 { "error": "company_not_found" }` for an unknown or malformed id.
 
 `GET /companies/:id/balance` contract:
 
@@ -257,11 +277,24 @@ src/http/       server, routes, schemas
 src/main.ts     composition root: config, pool, server, signals
 scripts/        chaos.ts, chaos/            simulator: CLI; workload, reference, HTTP client, report
 test/           unit/, integration/
-web/            dashboard (optional, epic E3)
+web/            dashboard: plain HTML, CSS and JavaScript (A12)
 .claude/        agents/, skills/, workflows/
 ```
 
 One command, `npm run check`, runs typecheck, lint, format check and all tests. It is the same command the quality gate runs.
+
+### A12. Dashboard
+
+One page, served by the same server at `/`, that makes the ledger visible. It has no framework and no build step, and it is only a client: it talks to the API of A4 and A8 like any other and contains no ledger rules.
+
+- **Balance.** Available, pending and posted for the chosen company, and whether the invariants hold.
+- **Purchases.** The company's purchases. Opening one shows its events, in the order they arrived, next to the transfers they caused.
+- **Send an event.** A form for any event type, and a way to send the last event again to see it answered as a duplicate.
+- **Chaos.** Creates a company, sends the events of 60 purchases shuffled, with repeated copies and in parallel, then compares the balance with expected values and reads `/invariants`.
+
+The page's chaos run is a small demonstration; `npm run chaos` (A10) remains the proof. Its expected values are written by hand per scenario, so unlike the simulator it does not reuse `project`. A browser opens about six connections to one server, so that is how many requests really run at once.
+
+Changed on 2026-12-22 by João: the page was planned as read-only. It now sends events and creates companies, through the endpoints that already existed.
 
 ---
 
@@ -432,7 +465,7 @@ Added on 2026-12-21 after T-101's PR reached 1,297 lines (381 of them code).
 | E0 Foundation | Repository scaffold, skills, agents, workflows, a smoke test of the pipeline | Directly in the main session. The pipeline cannot build itself. |
 | E1 Ledger core | Schema, projection, ingestion, balances | Through `/deliver`, one PR per task |
 | E2 Proof | Invariants, transaction detail, chaos simulator | Through `/deliver` |
-| E3 Dashboard | Read-only page: balances, transactions, anomalies, invariants | Through `/deliver`. Optional. Exercises the frontend agent. |
+| E3 Dashboard | One page: balances, purchases, invariants, sending events, a small chaos run (A12) | Directly in the main session, for time. |
 | E4 Submission | README, one-page write-up, video script, recording | Direct, and by João |
 
 The last task of E0 pushes a trivial change (`GET /health`) through the whole pipeline, to find problems in the pipeline before real work depends on it.

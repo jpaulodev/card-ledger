@@ -12,7 +12,7 @@ Load the skills `project-standards` and `task-tracking`; load `ledger-domain` fo
 
 ## Constraints
 
-- The dashboard is **read-only**. It calls existing GET endpoints over HTTP and never writes.
+- The dashboard is only a client of the public API (SPEC A12). It contains no ledger rules and needs no endpoint of its own.
 - Keep it small: no framework unless the brief requires one. Plain HTML, CSS and TypeScript served by the existing Fastify server is the default.
 - Money is displayed from integer cents, formatted for display only (`Intl.NumberFormat`). Never do arithmetic on formatted values.
 - Accessible by default: semantic elements, labels, keyboard focus visible, sufficient contrast.
