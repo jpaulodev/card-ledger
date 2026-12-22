@@ -238,6 +238,7 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - 2026-12-22 · code_review · slice 1: implemented tests first; 13 new tests (AC1–AC6), `npm run check` green with Postgres up (17 files, 192 tests); 313 counted lines. Checked by hand: breaking the SQL projection, the FULL JOIN or the isolation level each fails a test. The byte-order sort is not proven by a test, because the Alpine image sorts in byte order anyway. Each check is a single statement, so the shared snapshot makes the three checks describe one moment rather than being what prevents false violations; `test/integration/snapshot.test.ts` (not in the brief) covers it directly
 - 2026-12-22 · quality_gate · slice 1: code review approved; handed to the quality gate
 - 2026-12-22 · quality_gate round 1 · slice 1: approved (Q7 n/a); [#10](https://github.com/jpaulodev/card-ledger/pull/10) opened for human review; 2 open minor findings listed in the PR (CR1-1, CR1-2). Status stays `quality_gate` until the PR of slice 2 is open
+- 2026-12-22 · slice 1 · both minor findings closed at João's request by the main session, outside the review loop: CR1-1 lists the funding/available case in SPEC A9 as a known gap that T-202 must cover, CR1-2 adds an AC3 test for holds read from events
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 
