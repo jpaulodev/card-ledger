@@ -33,7 +33,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | done | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
-| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
+| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | in_progress | feat/T-103-idempotent-ingestion | 2026-12-22 |
 
 ### E2 — Proof (pipeline)
 
@@ -198,3 +198,32 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-22 · pr_open · rule change approved by João: OVER_CAPTURE compares with max(0, authorized − reversed), so an over-reversal with nothing captured is no longer flagged as over-capture; SPEC A5, skill, code and tests updated by the main session, outside the review loop
 - 2026-12-22 · merged · PR #6 merged into `main` (8c17bca)
 - 2026-12-22 · uat · passed: AC1–AC6 on `main` by calling the exported `project` from a script outside the repository (no HTTP surface until T-103, so no server or database was started): every listed position and anomaly list matched; 2,500 generated lists, 207,038 calls over permutations with frozen input, 0 order mismatches, 0 mutations, 0 differences from an independent SPEC A5 oracle; per-type sum of MAX_SAFE_INTEGER accepted and one above throws `RangeError` in every order → done
+
+### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
+
+**Type:** feature · **Domains:** backend · **Branch:** feat/T-103-idempotent-ingestion
+
+**Acceptance criteria** (balances written as available/pending/posted, in cents)
+- AC1: For a company funded with 100000, an authorization of 30000 returns 201 `{event_id, status:"applied"}` and the balance reads 70000/30000/0. A final capture of 24000 (`final` omitted) returns 201 and gives 76000/0/24000. A later refund of 4000 returns 201 and gives 80000/0/20000.
+- AC2: Re-sending an accepted event returns 200 `{event_id, status:"duplicate"}` and changes no row count and no balance. JSON key order, `final` omitted versus `true` on a capture, and the same `occurred_at` instant with another offset count as the same payload.
+- AC3: Re-sending an accepted `event_id` with any other field changed (still a valid body, even with an unknown company) returns 409 `{error:"event_conflict", event_id}` and changes no row count and no balance.
+- AC4: With funding 100000, all 24 arrival orders of {authorization 30000, capture 10000 `final:false`, reversal 5000, refund 4000}, each sent twice, end at 79000/15000/6000. A final capture of 24000 before its authorization of 30000 gives 76000/0/24000 after the capture and after the authorization.
+- AC5: Over real HTTP connections and Postgres: (a) 20 simultaneous copies of one new event give one 201 and nineteen 200, applied once; (b) with funding 100000 and an authorization of 30000 applied, 19 distinct non-final captures of 1000, each sent twice, all simultaneous, give nineteen 201 and nineteen 200 and end at 70000/11000/19000.
+- AC6: Rejected events return 422 and write nothing. `invalid_payload` with `issues`: missing or unknown field, unknown type, bad `amount_cents` (0, negative, float, string, above MAX_SAFE_INTEGER), currency other than USD, `final` on a non-capture, `company_id` not a UUID, `event_id` or `network_transaction_id` empty, over 200 characters or containing U+0000, `occurred_at` without an offset or with a UTC year outside 0001–9999. `unknown_company`: no such company. `company_mismatch`: the transaction belongs to another company. `amount_out_of_range`: `project()` throws `RangeError` (authorization 1 after 9007199254740991); the earlier position is unchanged.
+- AC7: `GET /companies/:id/balance` returns 200 with exactly `{available_cents, pending_cents, posted_cents}` as integers. Unfunded gives 0/0/0; funding 0 plus a final capture of 5000 gives -5000/0/5000. An unknown or malformed id returns 404 `{error:"company_not_found"}`.
+
+**Checklist**
+- [ ] backend: `src/domain/position.ts`: pure `planTransfers(recorded, projected)`
+- [ ] backend: `src/ledger/payload-hash.ts`: SHA-256 over all normalized fields
+- [ ] backend: `src/ledger/ingest.ts`: `ingestEvent` in one DB transaction (SPEC A7); `FOR UPDATE` and the event load are separate statements; rejections roll back; a failed ROLLBACK destroys the client
+- [ ] backend: `src/ledger/balances.ts`: `getCompanyBalance`, null for an unknown company
+- [ ] backend: `src/http/routes/events.ts` and the balance route in `src/http/routes/companies.ts`; `ServerDeps` and `src/main.ts` wired; existing tests updated for the new deps
+- [ ] backend: unit tests for `planTransfers` and the payload hash
+- [ ] backend: integration tests `AC1`–`AC7` against Postgres, including real concurrent requests, forced lock contention and mid-ingestion failure
+- [ ] backend: SPEC.md A4, A7 and A8 document the contract, including 422 `amount_out_of_range` with rollback
+- [ ] backend: `npm run check` green; `npm run pr:size -- main` within the limit
+
+**History**
+- 2026-12-22 · intake · row in E1 picked up via `/deliver`, owner backend-engineer
+- 2026-12-22 · discovery · brief written; one slice, about 360 counted lines
+- 2026-12-22 · in_progress · branch `feat/T-103-idempotent-ingestion` created from `main`
