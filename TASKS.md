@@ -42,11 +42,11 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | done | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | done | [#13](https://github.com/jpaulodev/card-ledger/pull/13) (1/3), [#14](https://github.com/jpaulodev/card-ledger/pull/14) (2/3), [#15](https://github.com/jpaulodev/card-ledger/pull/15) (3/3) | 2026-12-22 |
 
-### E3 — Dashboard (pipeline, optional)
+### E3 — Dashboard (direct)
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-301 | Read-only dashboard: balances, transactions, anomalies, invariants | frontend-engineer | todo | — | 2026-12-21 |
+| T-301 | Dashboard: balances, purchases, invariants, sending events, chaos button | main session | in_progress | feat/T-301-1-read-endpoints | 2026-12-22 |
 
 ### E4 — Submission (direct and João)
 
@@ -76,7 +76,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-103 | Duplicate returns 200, conflicting payload 409, out-of-order events converge, concurrent events on one transaction do not double-apply |
 | T-201 | `/invariants` reports the three checks of SPEC.md A9 and names offending rows when a check fails |
 | T-202 | About 1,000 shuffled, duplicated, concurrent events end with all invariants passing and balances equal to the reference |
-| T-301 | The page shows live data from the API and needs no write endpoints |
+| T-301 | The page shows live data, sends events and runs a small chaos check, using only the public API |
 | T-401 | A reviewer can go from clone to a passing chaos run by following the README alone |
 | T-402 | One page; covers problem, approach, trade-offs, AI use, next steps |
 | T-403 | Fits in 5 minutes; covers problem, reason, design, code walkthrough, live demo |
@@ -327,3 +327,23 @@ Slices 2 (the HTTP client) and 3 (the command), `npm run chaos`
 - 2026-12-22 · code_review round 2 · slices 2 and 3 approved, no open findings → quality_gate; full suite green (307 tests); 159 and 394 counted lines
 - 2026-12-22 · quality_gate round 1 · slices 2 and 3 approved, no findings → pr_open · [#14](https://github.com/jpaulodev/card-ledger/pull/14) and [#15](https://github.com/jpaulodev/card-ledger/pull/15) opened for human review, to be merged in order after #13
 - 2026-12-22 · uat · passed on merged `main` (4846095): AC1–AC7 checked from the outside against a running server on port 3187 with its own database; faults injected with a proxy and SQL
+
+### T-301 — Dashboard
+
+**Type:** feature · **Domains:** backend, frontend · **Branches:** feat/T-301-1-read-endpoints, then the page
+
+**Acceptance criteria**
+- AC1: `GET /companies` lists companies newest first, at most 100, with exactly the fields of SPEC A8.
+- AC2: `GET /companies/:id/transactions` lists only that company's purchases, newest first, at most 100, with the position and anomalies that `project` gives.
+- AC3: `GET /companies/:id/transactions` answers `404 company_not_found` for an unknown or malformed id.
+- AC4: `GET /` serves the page and its files with the right content types, and no other file of the repository.
+- AC5: Amounts typed in dollars become integer cents without floating point, and anything that is not a positive amount with at most two decimals is refused.
+- AC6: The page's chaos plan has the documented shape, and sending it to the real server gives exactly the expected balance and number of duplicates.
+- AC7: In a browser: the hotel case sent out of order ends at $760 available and $240 posted, sending the last event again shows a duplicate, and the chaos button ends in a pass.
+
+**Checklist**
+- [x] backend: the two list endpoints (AC1, AC2, AC3)
+- [ ] frontend: the page (AC4, AC5, AC6, AC7)
+
+**History**
+- 2026-12-22 · intake · João: the role is full stack and a page demonstrates the ledger better than a terminal. Scope changed from read-only: the page also sends events and runs chaos. Built directly instead of through `/deliver`, because the deadline is today

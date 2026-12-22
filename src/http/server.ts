@@ -3,11 +3,13 @@ import type { GetCompanyBalance } from '../ledger/balances.ts';
 import type { CreateCompany } from '../ledger/companies.ts';
 import type { IngestEvent } from '../ledger/ingest.ts';
 import type { CheckInvariants } from '../ledger/invariants.ts';
+import type { ListCompanies, ListCompanyTransactions } from '../ledger/listings.ts';
 import type { GetTransactionDetail } from '../ledger/transactions.ts';
 import { registerCompanyRoutes } from './routes/companies.ts';
 import { registerEventRoutes } from './routes/events.ts';
 import { type PingDatabase, registerHealthRoute } from './routes/health.ts';
 import { registerInvariantsRoute } from './routes/invariants.ts';
+import { registerListingRoutes } from './routes/listings.ts';
 import { registerTransactionRoutes } from './routes/transactions.ts';
 
 export interface ServerDeps {
@@ -17,6 +19,8 @@ export interface ServerDeps {
   ingestEvent: IngestEvent;
   checkInvariants: CheckInvariants;
   getTransactionDetail: GetTransactionDetail;
+  listCompanies: ListCompanies;
+  listCompanyTransactions: ListCompanyTransactions;
   logger?: FastifyServerOptions['logger'];
 }
 
@@ -47,5 +51,6 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   registerEventRoutes(app, deps.ingestEvent);
   registerInvariantsRoute(app, deps.checkInvariants);
   registerTransactionRoutes(app, deps.getTransactionDetail);
+  registerListingRoutes(app, deps.listCompanies, deps.listCompanyTransactions);
   return app;
 }

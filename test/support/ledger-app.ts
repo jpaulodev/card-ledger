@@ -5,6 +5,7 @@ import { getCompanyBalance } from '../../src/ledger/balances.ts';
 import { createCompany } from '../../src/ledger/companies.ts';
 import { ingestEvent } from '../../src/ledger/ingest.ts';
 import { checkInvariants } from '../../src/ledger/invariants.ts';
+import { listCompanies, listCompanyTransactions } from '../../src/ledger/listings.ts';
 import { getTransactionDetail } from '../../src/ledger/transactions.ts';
 
 /**
@@ -23,6 +24,8 @@ export function buildLedgerApp(
     checkInvariants: () => checkInvariants(pool),
     getTransactionDetail: (networkTransactionId) =>
       getTransactionDetail(pool, networkTransactionId),
+    listCompanies: () => listCompanies(pool),
+    listCompanyTransactions: (companyId) => listCompanyTransactions(pool, companyId),
     ...overrides,
   });
 }

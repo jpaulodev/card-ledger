@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { GetCompanyBalance } from '../../ledger/balances.ts';
 import type { CreateCompany } from '../../ledger/companies.ts';
+import { CompanyParams } from '../schemas.ts';
 
 const CreateCompanyBody = z.strictObject({
   // Postgres text cannot store U+0000; rejecting it here keeps it a 422 instead of a 500.
@@ -14,8 +15,6 @@ const CreateCompanyBody = z.strictObject({
   // z.int() is bounded to the safe integer range, so cents never lose precision.
   initial_funding_cents: z.int().min(0),
 });
-
-const CompanyParams = z.object({ id: z.uuid() });
 
 export function registerCompanyRoutes(
   app: FastifyInstance,
@@ -40,7 +39,6 @@ export function registerCompanyRoutes(
   });
 
   app.get('/companies/:id/balance', async (request, reply) => {
-    // A malformed id cannot belong to a company, so it gets the same answer as an unknown one.
     const params = CompanyParams.safeParse(request.params);
     const balance = params.success ? await getCompanyBalance(params.data.id) : null;
     if (balance === null) return reply.code(404).send({ error: 'company_not_found' });

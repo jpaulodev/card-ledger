@@ -9,3 +9,6 @@ export const NetworkId = z
   .refine((id) => !id.includes('\u0000'), { message: 'must not contain U+0000' })
   // Unpaired surrogates all reach Postgres as U+FFFD, so different ids would become the same one.
   .refine((id) => id.isWellFormed(), { message: 'must be well-formed Unicode' });
+
+/** A malformed id cannot belong to a company, so routes answer it like an unknown one. */
+export const CompanyParams = z.object({ id: z.uuid() });
