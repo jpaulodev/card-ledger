@@ -33,7 +33,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | done | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
-| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | in_progress | feat/T-103-idempotent-ingestion | 2026-12-22 |
+| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | code_review | feat/T-103-idempotent-ingestion | 2026-12-22 |
 
 ### E2 — Proof (pipeline)
 
@@ -213,17 +213,18 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - AC7: `GET /companies/:id/balance` returns 200 with exactly `{available_cents, pending_cents, posted_cents}` as integers. Unfunded gives 0/0/0; funding 0 plus a final capture of 5000 gives -5000/0/5000. An unknown or malformed id returns 404 `{error:"company_not_found"}`.
 
 **Checklist**
-- [ ] backend: `src/domain/position.ts`: pure `planTransfers(recorded, projected)`
-- [ ] backend: `src/ledger/payload-hash.ts`: SHA-256 over all normalized fields
-- [ ] backend: `src/ledger/ingest.ts`: `ingestEvent` in one DB transaction (SPEC A7); `FOR UPDATE` and the event load are separate statements; rejections roll back; a failed ROLLBACK destroys the client
-- [ ] backend: `src/ledger/balances.ts`: `getCompanyBalance`, null for an unknown company
-- [ ] backend: `src/http/routes/events.ts` and the balance route in `src/http/routes/companies.ts`; `ServerDeps` and `src/main.ts` wired; existing tests updated for the new deps
-- [ ] backend: unit tests for `planTransfers` and the payload hash
-- [ ] backend: integration tests `AC1`–`AC7` against Postgres, including real concurrent requests, forced lock contention and mid-ingestion failure
-- [ ] backend: SPEC.md A4, A7 and A8 document the contract, including 422 `amount_out_of_range` with rollback
-- [ ] backend: `npm run check` green; `npm run pr:size -- main` within the limit
+- [x] backend: `src/domain/position.ts`: pure `planTransfers(recorded, projected)`
+- [x] backend: `src/ledger/payload-hash.ts`: SHA-256 over all normalized fields
+- [x] backend: `src/ledger/ingest.ts`: `ingestEvent` in one DB transaction (SPEC A7); `FOR UPDATE` and the event load are separate statements; rejections roll back; a failed ROLLBACK destroys the client
+- [x] backend: `src/ledger/balances.ts`: `getCompanyBalance`, null for an unknown company
+- [x] backend: `src/http/routes/events.ts` and the balance route in `src/http/routes/companies.ts`; `ServerDeps` and `src/main.ts` wired; existing tests updated for the new deps
+- [x] backend: unit tests for `planTransfers` and the payload hash
+- [x] backend: integration tests `AC1`–`AC7` against Postgres, including real concurrent requests, forced lock contention and mid-ingestion failure
+- [x] backend: SPEC.md A4, A7 and A8 document the contract, including 422 `amount_out_of_range` with rollback
+- [x] backend: `npm run check` green; `npm run pr:size -- main` within the limit
 
 **History**
 - 2026-12-22 · intake · row in E1 picked up via `/deliver`, owner backend-engineer
 - 2026-12-22 · discovery · brief written; one slice, about 360 counted lines
 - 2026-12-22 · in_progress · branch `feat/T-103-idempotent-ingestion` created from `main`
+- 2026-12-22 · code_review · implemented tests first; 77 new tests (AC1–AC7), `npm run check` green with Postgres up (15 files, 177 tests); 411 counted lines. Checked by hand: without `FOR UPDATE`, the forced-contention test (pending −5000) and the 19-captures test both fail. The contention test uses a final capture plus a reversal because two plain captures add up correctly even from stale reads. Beyond the brief: `ingestEvent` listens for connection errors, since a connection lost while checked out raised an uncaught error; `createCompany` still has that gap
