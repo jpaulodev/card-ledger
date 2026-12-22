@@ -7,7 +7,10 @@ import { ingestEvent } from '../../src/ledger/ingest.ts';
 import { checkInvariants } from '../../src/ledger/invariants.ts';
 import { getTransactionDetail } from '../../src/ledger/transactions.ts';
 
-/** The real app over a real pool, wired as in src/main.ts. `overrides` is for injecting faults. */
+/**
+ * Test-only: the real app over a real pool, wired the same way src/main.ts does it. `overrides`
+ * replaces single dependencies, to inject faults or observe calls.
+ */
 export function buildLedgerApp(
   pool: pg.Pool,
   overrides: Partial<ServerDeps> = {},
