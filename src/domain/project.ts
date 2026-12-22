@@ -36,7 +36,7 @@ export function project(events: readonly CardEvent[]): Projection {
 
   const conditions: Record<Anomaly, boolean> = {
     MISSING_AUTHORIZATION: events.length > 0 && !hasAuthorization,
-    OVER_CAPTURE: hasAuthorization && captured > authorized - reversed,
+    OVER_CAPTURE: hasAuthorization && captured > Math.max(0, authorized - reversed),
     OVER_REVERSAL: reversed > authorized,
     OVER_REFUND: refunded > captured,
   };

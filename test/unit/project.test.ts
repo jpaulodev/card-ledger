@@ -80,11 +80,18 @@ describe('project', () => {
     ],
     ['reversal alone', [reversal(5000)], 0, 0, ['MISSING_AUTHORIZATION', 'OVER_REVERSAL']],
     [
-      // Literal SPEC A5: captured (0) > authorized - reversed (-5000).
+      // Nothing was captured, so a negative remainder must not read as over-capture.
       'reversal above the authorization',
       [auth(10000), reversal(15000)],
       0,
       0,
+      ['OVER_REVERSAL'],
+    ],
+    [
+      'reversal above the authorization, plus a capture',
+      [auth(10000), reversal(15000), partialCapture(1000)],
+      0,
+      1000,
       ['OVER_CAPTURE', 'OVER_REVERSAL'],
     ],
     [
