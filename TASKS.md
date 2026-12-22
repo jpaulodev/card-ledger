@@ -39,7 +39,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | todo | — | 2026-12-21 |
+| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | quality_gate | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2) | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E3 — Dashboard (pipeline, optional)
@@ -198,6 +198,47 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-22 · pr_open · rule change approved by João: OVER_CAPTURE compares with max(0, authorized − reversed), so an over-reversal with nothing captured is no longer flagged as over-capture; SPEC A5, skill, code and tests updated by the main session, outside the review loop
 - 2026-12-22 · merged · PR #6 merged into `main` (8c17bca)
 - 2026-12-22 · uat · passed: AC1–AC6 on `main` by calling the exported `project` from a script outside the repository (no HTTP surface until T-103, so no server or database was started): every listed position and anomaly list matched; 2,500 generated lists, 207,038 calls over permutations with frozen input, 0 order mismatches, 0 mutations, 0 differences from an independent SPEC A5 oracle; per-type sum of MAX_SAFE_INTEGER accepted and one above throws `RangeError` in every order → done
+
+### T-201 — Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:networkTransactionId`)
+
+**Type:** feature · **Domains:** backend · **Branches:** feat/T-201-1-invariants (AC1–AC6), feat/T-201-2-transaction-detail (AC7–AC10)
+
+**Acceptance criteria** (positions written as hold/posted, in cents)
+
+Slice 1, `GET /invariants`
+- AC1: An empty ledger returns 200, `ok: true`, and each check `{ok:true, checked:0, violations:[]}`. Two companies funded with 100000 and three transactions ingested over HTTP (hotel case capture-first, open authorization 30000, lone non-final capture 5000) return `ok: true`, no violations, and `checked` 3 / 2 / 2 for `ledger_equals_projection` / `pending_matches_open_holds` / `zero_sum`.
+- AC2: With authorizations of 30000 on ntx-1 and ntx-2, a directly inserted `available → settlement` transfer of 500 linked to ntx-1 gives 200, `ok: false` and one `ledger_equals_projection` violation: ntx-1, its `company_id`, recorded 30000/500, projected 30000/0. The other checks stay ok. An authorization of 30000 inserted with no `card_transactions` row is reported with `company_id` null, recorded 0/0, projected 30000/0.
+- AC3: With two funded companies and an authorization of 30000 on the first, a directly inserted unlinked `available → pending` transfer of 700 gives one `pending_matches_open_holds` violation `{company_id, pending_cents:30700, open_holds_cents:30000}`. The other checks stay ok.
+- AC4: (a) An unlinked transfer of 900 from company A's `available` to company B's gives two `zero_sum` violations, A -900 and B 900. (b) A transfer of 900 into A's `available` from a non-existent account gives one, A 900. The other checks stay ok.
+- AC5: After ingesting at least 100 generated transactions (all event types, final and non-final captures, every anomaly, one per-type sum of 9007199254740991), `/invariants` returns `ok: true` with `checked` equal to the number of transactions.
+- AC6: Called repeatedly during concurrent ingestion on shared transactions, every response is 200 with `ok: true`. If the checks cannot run, the answer is 500 `{"error":"internal_error"}` with no internal detail.
+
+Slice 2, `GET /transactions/:networkTransactionId`
+- AC7: The hotel case (funding 100000, authorization 30000, final capture 24000) returns 200 with exactly the documented fields: position 0/24000, `anomalies` [], two events in arrival order (`final` only on the capture, no `payload_hash`), and transfers `available → pending` 30000, `pending → available` 30000, `available → settlement` 24000.
+- AC8: Capture first gives 0/24000, `MISSING_AUTHORIZATION`, one event, one transfer. After the authorization: same position, no anomalies, two events, still one transfer. Duplicates change nothing. A lone reversal of 5000 gives 0/0, `MISSING_AUTHORIZATION` and `OVER_REVERSAL`, no transfers.
+- AC9: Unknown, over 200 characters, or NUL-containing ids return 404 `{"error":"transaction_not_found"}`. A stored id with `/`, `%`, a space and a non-ASCII character is found when percent-encoded. Ids are case-sensitive. No data from other transactions appears.
+- AC10: Read during concurrent ingestion on the same transaction, the net of the returned transfers into `pending` and `settlement` equals `position` in every response.
+
+**Checklist**
+- [x] backend (1): `src/db/snapshot.ts`: `readSnapshot(pool, fn)`, REPEATABLE READ READ ONLY on one client, with the broken-connection handling used by `ingestEvent`
+- [x] backend (1): `src/ledger/invariants.ts`: `checkInvariants`, three checks in SQL, amounts as text through `parseCents`; `zero_sum` aggregates over `accounts`, per company
+- [x] backend (1): `src/http/routes/invariants.ts`; `ServerDeps`, `src/main.ts`, `test/support/ledger-app.ts` and the health test stubs wired
+- [x] backend (1): `test/integration/invariants.test.ts`: AC1–AC6, each check proven to fail by corrupting data directly
+- [x] backend (1): SPEC.md A8 (`/invariants` contract) and A9 (per-company zero sum, SQL projection, one snapshot, known blind spots)
+- [ ] backend (2): `src/ledger/transactions.ts`: `getTransactionDetail`, position and anomalies from `project(events)`
+- [ ] backend (2): `src/http/routes/transactions.ts`; `NetworkId` moved to `src/http/schemas.ts`; row-to-`CardEvent` mapping shared with `ingest.ts`; deps wired
+- [ ] backend (2): `test/integration/transactions.test.ts`: AC7–AC10
+- [ ] backend (2): SPEC.md A8 (`/transactions/:networkTransactionId` contract)
+- [ ] backend (each slice): `npm run check` green; `npm run pr:size -- <base>` within the limit
+
+**History**
+- 2026-12-22 · intake · row in E2 picked up via `/deliver`, owner backend-engineer
+- 2026-12-22 · discovery · brief written; two slices, about 240 and 220 counted lines
+- 2026-12-22 · in_progress · slice 1: branch `feat/T-201-1-invariants` created from `main`
+- 2026-12-22 · code_review · slice 1: implemented tests first; 13 new tests (AC1–AC6), `npm run check` green with Postgres up (17 files, 192 tests); 313 counted lines. Checked by hand: breaking the SQL projection, the FULL JOIN or the isolation level each fails a test. The byte-order sort is not proven by a test, because the Alpine image sorts in byte order anyway. Each check is a single statement, so the shared snapshot makes the three checks describe one moment rather than being what prevents false violations; `test/integration/snapshot.test.ts` (not in the brief) covers it directly
+- 2026-12-22 · quality_gate · slice 1: code review approved; handed to the quality gate
+- 2026-12-22 · quality_gate round 1 · slice 1: approved (Q7 n/a); [#10](https://github.com/jpaulodev/card-ledger/pull/10) opened for human review; 2 open minor findings listed in the PR (CR1-1, CR1-2). Status stays `quality_gate` until the PR of slice 2 is open
+- 2026-12-22 · slice 1 · both minor findings closed at João's request by the main session, outside the review loop: CR1-1 lists the funding/available case in SPEC A9 as a known gap that T-202 must cover, CR1-2 adds an AC3 test for holds read from events
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 

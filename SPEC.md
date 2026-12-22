@@ -169,13 +169,36 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 - `404 { "error": "company_not_found" }` for an unknown or malformed id.
 - A URL that is not valid percent-encoding (`/companies/%zz/balance`) never reaches a route: the router answers `400` with Fastify's default error body.
 
+`GET /invariants` contract:
+
+- `200` whenever the checks could run, even if one fails; callers assert on `ok`, which is true only when all three checks are ok:
+
+  ```
+  { "ok", "checks": {
+      "ledger_equals_projection":   { "ok", "checked", "violations": [{ "network_transaction_id", "company_id",
+                                        "recorded_hold_cents", "recorded_posted_cents",
+                                        "projected_hold_cents", "projected_posted_cents" }] },
+      "pending_matches_open_holds": { "ok", "checked", "violations": [{ "company_id", "pending_cents", "open_holds_cents" }] },
+      "zero_sum":                   { "ok", "checked", "violations": [{ "company_id", "balance_sum_cents" }] } } }
+  ```
+
+- A check is `ok` when its `violations` is empty. `checked` is how many transactions (first check) or companies (the other two) were examined, so a caller can tell a pass from an empty ledger.
+- All violations are listed, sorted by `network_transaction_id` in byte order or by `company_id`. Every `*_cents` is an integer. In the first check `company_id` is null when events exist without a `card_transactions` row.
+- `500 { "error": "internal_error" }` when the checks cannot run, or when a violating amount is outside the safe integer range. Never `ok: true`.
+
 ### A9. Invariants
 
 `GET /invariants` checks, in SQL:
 
 1. **Ledger equals projection.** For every transaction, the position derived from `transfers` equals `project(events)`. This covers exactly-once application and convergence.
 2. **Pending matches open holds.** Each company's `pending` balance equals the sum of holds of its transactions.
-3. **Zero sum.** All account balances add up to zero.
+3. **Zero sum.** The balances of each company's accounts add up to zero. Checking per company names the offending rows, and is stricter than one global total: if every company sums to zero, so does the whole ledger.
+
+How they are checked:
+
+- The projection is written a second time, in SQL, instead of calling `project()`. The two implementations check each other, and a test compares them on generated events. A change to the A5 rules must be made in both.
+- All three checks read one database snapshot, so the report describes a single moment even while events are being ingested.
+- Known corruptions that pass all three checks include: an `available → settlement` transfer linked to no transaction; a transaction's settlement transfer booked entirely between another company's accounts; and a stray transfer between a company's own `funding` and `available`, such as a duplicated initial funding. The API writes none of them. Comparing every balance with an independent reference, `available` included, is what catches them (A10).
 
 ### A10. Proof
 
