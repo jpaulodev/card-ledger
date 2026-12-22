@@ -33,7 +33,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | done | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
-| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | quality_gate | feat/T-103-idempotent-ingestion | 2026-12-22 |
+| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | pr_open | [#8](https://github.com/jpaulodev/card-ledger/pull/8) | 2026-12-22 |
 
 ### E2 — Proof (pipeline)
 
@@ -229,3 +229,4 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-22 · in_progress · branch `feat/T-103-idempotent-ingestion` created from `main`
 - 2026-12-22 · code_review · implemented tests first; 77 new tests (AC1–AC7), `npm run check` green with Postgres up (15 files, 177 tests); 411 counted lines. Checked by hand: without `FOR UPDATE`, the forced-contention test (pending −5000) and the 19-captures test both fail. The contention test uses a final capture plus a reversal because two plain captures add up correctly even from stale reads. Beyond the brief: `ingestEvent` listens for connection errors, since a connection lost while checked out raised an uncaught error; `createCompany` still has that gap
 - 2026-12-22 · code_review round 1 · approved → quality_gate
+- 2026-12-22 · quality_gate round 1 · approved (Q7 n/a) → pr_open · [#8](https://github.com/jpaulodev/card-ledger/pull/8) opened for human review; 2 open minor findings listed in the PR (CR1-1, CR1-2)
