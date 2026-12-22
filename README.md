@@ -10,16 +10,16 @@ A hotel authorizes $300 and later captures $240. The company must end up exactly
 
 ## Run it
 
-You need **Node.js 22 or newer** and **Docker** (running).
+You need **Node.js 22.12 or newer** and **Docker** (running).
 
 ```bash
 npm ci
-npm run db:up        # Postgres 16 on port 5433
+npm run db:up
 npm run db:migrate
-npm start            # http://localhost:3000
+npm start
 ```
 
-Check it from another terminal: `curl localhost:3000/health` answers `{"status":"ok","database":"up"}`.
+This starts Postgres 16 on port 5433 and the server on http://localhost:3000. Check it from another terminal: `curl localhost:3000/health` answers `{"status":"ok","database":"up"}`.
 
 There is nothing to configure. To change the defaults, set these environment variables:
 
@@ -69,15 +69,15 @@ send() {
     \"occurred_at\":\"2026-12-22T10:00:00Z\"}"; echo
 }
 
-send capture 24000            # "applied"
-send authorization 30000      # "applied"
-send capture 24000            # "duplicate"
+send capture 24000
+send authorization 30000
+send capture 24000
 
 curl -s $BASE/companies/$COMPANY/balance; echo
-# {"available_cents":76000,"pending_cents":0,"posted_cents":24000}
-
-curl -s $BASE/transactions/hotel-$COMPANY; echo    # events, transfers, position, anomalies
+curl -s $BASE/transactions/hotel-$COMPANY; echo
 ```
+
+The three events answer `applied`, `applied` and `duplicate`. The balance is `{"available_cents":76000,"pending_cents":0,"posted_cents":24000}`: $240 poorer, nothing left on hold. The last command shows the events, transfers, position and anomalies behind it.
 
 ## API
 
@@ -115,8 +115,10 @@ All of this is one database transaction. `project` uses only sums, so the order 
 ## Tests
 
 ```bash
-npm run check        # types, lint and all tests; needs npm run db:up
+npm run check
 ```
+
+This runs types, lint and all tests. It needs the database from `npm run db:up`.
 
 **The tests empty the tables of the database in `DATABASE_URL`**, so do not run them while the demo is running.
 
