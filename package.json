@@ -15,6 +15,7 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:migrate": "tsx scripts/migrate.ts",
+    "chaos": "tsx scripts/chaos.ts",
     "pr:size": "tsx scripts/pr-size.ts"
   },
   "keywords": [],

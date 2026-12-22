@@ -40,7 +40,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | done | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
-| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | quality_gate | [#13](https://github.com/jpaulodev/card-ledger/pull/13) (1/2) | 2026-12-22 |
+| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | code_review | [#13](https://github.com/jpaulodev/card-ledger/pull/13) (1/2) | 2026-12-22 |
 
 ### E3 — Dashboard (pipeline, optional)
 
@@ -303,11 +303,11 @@ Slices 2 (the HTTP client) and 3 (the command), `npm run chaos`
 - [x] backend (1): `scripts/chaos/reference.ts`: reference balances from `project`, with no import from `src/ledger`
 - [x] backend (1): `test/unit/chaos-workload.test.ts` and `test/unit/chaos-reference.test.ts`: AC1–AC2
 - [x] backend (2): `scripts/chaos/api.ts`: HTTP client with a timeout and zod response schemas; `test/integration/chaos-api.test.ts`
-- [ ] backend (3): `scripts/chaos/run.ts`: `/health` check, `/invariants` baseline, 50 workers, verification scoped to the run
-- [ ] backend (3): `scripts/chaos/report.ts`, `scripts/chaos.ts` and the `chaos` script in `package.json`
-- [ ] backend (3): `test/integration/chaos.test.ts` and `test/unit/chaos-report.test.ts`: AC3–AC7, faults injected through the server's dependencies
-- [ ] backend (3): SPEC.md A10 (how to run, what fails, limits of the seed) and A11 (layout); `project-standards` Q7 says the server must be running
-- [ ] backend (each slice): `npm run check` green; `npm run pr:size -- <base>` within the limit
+- [x] backend (3): `scripts/chaos/run.ts`: `/health` check, `/invariants` baseline, 50 workers, verification scoped to the run
+- [x] backend (3): `scripts/chaos/report.ts`, `scripts/chaos.ts` and the `chaos` script in `package.json`
+- [x] backend (3): `test/integration/chaos.test.ts` and `test/unit/chaos-report.test.ts`: AC3–AC7, faults injected through the server's dependencies
+- [x] backend (3): SPEC.md A10 (how to run, what fails, limits of the seed) and A11 (layout); `project-standards` Q7 says the server must be running
+- [x] backend (each slice): `npm run check` green; `npm run pr:size -- <base>` within the limit
 
 **History**
 - 2026-12-22 · intake · row in E2 picked up via `/deliver`, owner backend-engineer
@@ -318,3 +318,4 @@ Slices 2 (the HTTP client) and 3 (the command), `npm run chaos`
 - 2026-12-22 · slice 1 · quality gate approved in round 1 (Q7 n/a), no open minor findings; `main` merged into the branch to resolve a TASKS.md conflict; [#13](https://github.com/jpaulodev/card-ledger/pull/13) opened for human review. `pr_open` waits for the PR of slice 2
 - 2026-12-22 · in_progress · slice 2 as first implemented had 530 counted lines, over the limit, so `/deliver` stopped before its review. The main session split it, following the size rule: slice 2 is the HTTP client with 18 new tests, slice 3 the command. The code is the owner's; review and gate run on both new slices
 - 2026-12-22 · in_progress · one AC3 run in about 45 had shown 31 × `500` with sending taking 8 s. Checked with 25 runs of 1,000 events against `npm start`: all PASS, 1.1 s median, 7.7 s worst. The slow spells hit a busy machine (load average 40) and do not grow with the data; no code changed
+- 2026-12-22 · code_review · slices 2 and 3 handed to the code reviewer
