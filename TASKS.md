@@ -52,8 +52,8 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-401 | README: how to run, how to run the demo | main session | pr_open | [#17](https://github.com/jpaulodev/card-ledger/pull/17) | 2026-12-22 |
-| T-402 | `WRITEUP.md`, one page | main session, reviewed by João | pr_open | [#17](https://github.com/jpaulodev/card-ledger/pull/17) | 2026-12-22 |
+| T-401 | README: how to run, how to run the demo | main session | done | [#17](https://github.com/jpaulodev/card-ledger/pull/17) | 2026-12-22 |
+| T-402 | `WRITEUP.md`, one page | main session, reviewed by João | done | [#17](https://github.com/jpaulodev/card-ledger/pull/17) | 2026-12-22 |
 | T-403 | Video script, about 5 minutes | main session, reviewed by João | in_progress | — | 2026-12-22 |
 | T-404 | Record the video | João | todo | — | 2026-12-21 |
 | T-405 | Send repository, video and write-up to the recruiter | João | todo | — | 2026-12-21 |
@@ -103,6 +103,7 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-22 · T-401 · README written and followed step by step from a clean clone: `npm ci`, database, migration, server on port 3100, the hotel case in zsh and bash, chaos run ending in PASS, `npm run check` with 307 tests. Inline comments after commands removed: interactive zsh passes them as arguments
 - 2026-12-22 · T-402 · `WRITEUP.md` written; rendered to one Letter page
 - 2026-12-22 · T-403 · script drafted and handed to João; kept out of the repository because it is not part of the submission
+- 2026-12-22 · T-401, T-402 · [#17](https://github.com/jpaulodev/card-ledger/pull/17) merged by João → done
 
 ### T-006 — Pipeline smoke test: `GET /health` with database connectivity
 
