@@ -39,7 +39,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | pr_open | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
+| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | done | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | quality_gate | `feat/T-202-1-chaos-workload` (1/2) | 2026-12-22 |
 
 ### E3 — Dashboard (pipeline, optional)
@@ -243,6 +243,8 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - 2026-12-22 · code_review · slice 2: implemented tests first; 14 new tests (AC7–AC10), `npm run check` green with Postgres up (18 files, 206 tests); 224 counted lines. Checked by hand: dropping the snapshot isolation fails AC10, and dropping either sort key fails AC7. As in slice 1, the byte-order collation itself is not proven, because the Alpine image sorts in byte order anyway
 - 2026-12-22 · quality_gate · slice 2: code review approved; handed to the quality gate
 - 2026-12-22 · pr_open · slice 2: quality gate approved in round 1 (Q7 n/a), no open minor findings; [#11](https://github.com/jpaulodev/card-ledger/pull/11) opened for human review, to be merged after [#10](https://github.com/jpaulodev/card-ledger/pull/10)
+- 2026-12-22 · merged · [#10](https://github.com/jpaulodev/card-ledger/pull/10) and [#11](https://github.com/jpaulodev/card-ledger/pull/11) merged into `main`
+- 2026-12-22 · uat · passed: AC1–AC10 on `main` (eee3ba2) over HTTP against a running server and a dedicated, freshly migrated database (dropped afterwards), corruptions injected with `psql`; 28 checks, 0 failures: each corruption reported only by the expected check with the exact amounts; 201 transactions / 667 events `ok: true` and equal to an independent SPEC A5 oracle; during concurrent ingestion 236 `/invariants` reads all `ok: true` and 270 detail reads all with transfers equal to `position` → done
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 
