@@ -39,7 +39,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | in_progress | `feat/T-201-1-invariants` | 2026-12-22 |
+| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | code_review | `feat/T-201-1-invariants` | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E3 — Dashboard (pipeline, optional)
@@ -220,11 +220,11 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - AC10: Read during concurrent ingestion on the same transaction, the net of the returned transfers into `pending` and `settlement` equals `position` in every response.
 
 **Checklist**
-- [ ] backend (1): `src/db/snapshot.ts`: `readSnapshot(pool, fn)`, REPEATABLE READ READ ONLY on one client, with the broken-connection handling used by `ingestEvent`
-- [ ] backend (1): `src/ledger/invariants.ts`: `checkInvariants`, three checks in SQL, amounts as text through `parseCents`; `zero_sum` aggregates over `accounts`, per company
-- [ ] backend (1): `src/http/routes/invariants.ts`; `ServerDeps`, `src/main.ts`, `test/support/ledger-app.ts` and the health test stubs wired
-- [ ] backend (1): `test/integration/invariants.test.ts`: AC1–AC6, each check proven to fail by corrupting data directly
-- [ ] backend (1): SPEC.md A8 (`/invariants` contract) and A9 (per-company zero sum, SQL projection, one snapshot, known blind spots)
+- [x] backend (1): `src/db/snapshot.ts`: `readSnapshot(pool, fn)`, REPEATABLE READ READ ONLY on one client, with the broken-connection handling used by `ingestEvent`
+- [x] backend (1): `src/ledger/invariants.ts`: `checkInvariants`, three checks in SQL, amounts as text through `parseCents`; `zero_sum` aggregates over `accounts`, per company
+- [x] backend (1): `src/http/routes/invariants.ts`; `ServerDeps`, `src/main.ts`, `test/support/ledger-app.ts` and the health test stubs wired
+- [x] backend (1): `test/integration/invariants.test.ts`: AC1–AC6, each check proven to fail by corrupting data directly
+- [x] backend (1): SPEC.md A8 (`/invariants` contract) and A9 (per-company zero sum, SQL projection, one snapshot, known blind spots)
 - [ ] backend (2): `src/ledger/transactions.ts`: `getTransactionDetail`, position and anomalies from `project(events)`
 - [ ] backend (2): `src/http/routes/transactions.ts`; `NetworkId` moved to `src/http/schemas.ts`; row-to-`CardEvent` mapping shared with `ingest.ts`; deps wired
 - [ ] backend (2): `test/integration/transactions.test.ts`: AC7–AC10
@@ -235,6 +235,7 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - 2026-12-22 · intake · row in E2 picked up via `/deliver`, owner backend-engineer
 - 2026-12-22 · discovery · brief written; two slices, about 240 and 220 counted lines
 - 2026-12-22 · in_progress · slice 1: branch `feat/T-201-1-invariants` created from `main`
+- 2026-12-22 · code_review · slice 1: implemented tests first; 13 new tests (AC1–AC6), `npm run check` green with Postgres up (17 files, 192 tests); 313 counted lines. Checked by hand: breaking the SQL projection, the FULL JOIN or the isolation level each fails a test. The byte-order sort is not proven by a test, because the Alpine image sorts in byte order anyway. Each check is a single statement, so the shared snapshot makes the three checks describe one moment rather than being what prevents false violations; `test/integration/snapshot.test.ts` (not in the brief) covers it directly
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 
