@@ -108,6 +108,8 @@ async function deliver(
 ): Promise<boolean> {
   const counts = { sent: 0, applied: 0, duplicates: 0 };
   const errors = new Map<string, number>();
+  const countError = (message: string) => errors.set(message, (errors.get(message) ?? 0) + 1);
+  const appliedIds = new Set<string>();
   let stopped = false;
   // Shared by all the workers, so each delivery is taken once and a slow request holds up only one.
   const queue = deliveries.values();
@@ -120,9 +122,16 @@ async function deliver(
       try {
         const status = await api.sendEvent(event, companyId);
         counts[status === 'applied' ? 'applied' : 'duplicates'] += 1;
+        if (status === 'applied') {
+          // The totals alone would miss this if a new event was answered as a duplicate too.
+          if (appliedIds.has(event.eventId)) {
+            countError('POST /events answered 201 twice for one event');
+          }
+          appliedIds.add(event.eventId);
+        }
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
-        errors.set(error.message, (errors.get(error.message) ?? 0) + 1);
+        countError(error.message);
         if (error instanceof NoAnswerError) stopped = true;
       }
       if (stopped) return;
@@ -152,7 +161,8 @@ async function deliver(
 
 /**
  * `/invariants` covers the whole database. A violation counts against this run when it names its
- * data, or when it was not there before the run.
+ * data, or when it was not there before the run with the same difference. Comparing differences,
+ * not amounts, lets other clients use a company that already had a violation.
  */
 function judge(
   baseline: InvariantChecks,
@@ -165,9 +175,12 @@ function judge(
   return INVARIANTS.map((name) => {
     const { checked } = after[name];
     const violations: Violation[] = after[name].violations;
-    const known = new Set(baseline[name].violations.map(keyOf));
+    const baselineRows: Violation[] = baseline[name].violations;
+    const known = new Map(baselineRows.map((row) => [keyOf(row), describeDifference(row)]));
     const isOwn = (row: Violation) =>
-      !known.has(keyOf(row)) || ownIds.has(keyOf(row)) || ownIds.has(row.company_id);
+      known.get(keyOf(row)) !== describeDifference(row) ||
+      ownIds.has(keyOf(row)) ||
+      ownIds.has(row.company_id);
     const own = violations.filter(isOwn);
 
     const [first] = own;
@@ -184,11 +197,19 @@ function judge(
   });
 }
 
-function keyOf(row: Violation): string {
+export function keyOf(row: Violation): string {
   return 'network_transaction_id' in row ? row.network_transaction_id : row.company_id;
 }
 
-export function describeRow(row: object): string {
+/** How far a violating row is from what it should be. */
+export function describeDifference(row: Violation): string {
+  if ('balance_sum_cents' in row) return String(row.balance_sum_cents);
+  if ('pending_cents' in row) return String(row.pending_cents - row.open_holds_cents);
+  const hold = row.recorded_hold_cents - row.projected_hold_cents;
+  return `hold ${hold}, posted ${row.recorded_posted_cents - row.projected_posted_cents}`;
+}
+
+function describeRow(row: object): string {
   return Object.entries(row)
     .map(([field, value]) => `${field} ${JSON.stringify(value)}`)
     .join(', ');

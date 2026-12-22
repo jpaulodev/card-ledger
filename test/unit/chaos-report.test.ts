@@ -81,6 +81,7 @@ describe('formatReport', () => {
     expectToFit(lines);
     const shown = failures.filter((_, n) => text.includes(`failure ${n} `)).length;
     expect(shown).toBeGreaterThan(2);
+    expect(text).toContain('off by hold -1, posted 0');
     expect(text).toContain(`and ${30 - shown} more`);
     expect(lines.at(-1)).toBe('FAIL');
   });
@@ -113,7 +114,7 @@ describe('formatReport', () => {
     );
     const lines = formatReport(result({ invariants }));
 
-    expect(lines.join('\n')).toMatch(/outside this run: 1.*bystander/);
+    expect(lines.join('\n')).toMatch(/outside this run: 1.*off by 5: bystander/);
     expect(lines.at(-1)).toBe('PASS');
   });
 });

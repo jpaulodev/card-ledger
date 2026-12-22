@@ -4,8 +4,9 @@ import {
   type BalanceComparison,
   type ChaosResult,
   CONCURRENCY,
-  describeRow,
+  describeDifference,
   type InvariantOutcome,
+  keyOf,
 } from './run.ts';
 
 const COLUMNS = 100;
@@ -37,7 +38,8 @@ function formatInvariant({ name, checked, own, outside }: InvariantOutcome): str
   const line = `${name.padEnd(28)}${own.length === 0 ? 'ok  ' : 'FAIL'}  ${checked} checked`;
   const [first] = outside;
   if (first === undefined) return [line];
-  const notice = `  outside this run: ${outside.length} violation(s), first: ${describeRow(first)}`;
+  // The id goes last because it can be 200 characters long.
+  const notice = `  outside this run: ${outside.length} violation(s), first off by ${describeDifference(first)}: ${keyOf(first)}`;
   return [line, notice.slice(0, COLUMNS)];
 }
 

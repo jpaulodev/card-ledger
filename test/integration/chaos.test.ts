@@ -417,6 +417,35 @@ describe('npm run chaos: a server that misbehaves', () => {
     ]);
   });
 
+  it('AC6: a repeated event answered as new is noticed even when the totals match', async () => {
+    let repeated: string | undefined;
+    let hidden: string | undefined;
+    const url = await startLedger({
+      ingestEvent: async (event) => {
+        const outcome = await ingestEvent(appPool, event);
+        // One copy is answered as new, and another new event as a copy, so the totals cancel out.
+        if (outcome === 'duplicate' && repeated === undefined) {
+          repeated = event.eventId;
+          return 'applied';
+        }
+        if (outcome === 'applied' && repeated !== undefined && hidden === undefined) {
+          // The original of the repeated event can still be on its way back.
+          if (event.eventId === repeated) return outcome;
+          hidden = event.eventId;
+          return 'duplicate';
+        }
+        return outcome;
+      },
+    });
+
+    const { result, verdict } = await chaos(url);
+
+    expect(hidden).toBeDefined();
+    expect(result.delivery).toMatchObject({ applied: 60, duplicates: 18 });
+    expect(verdict).toBe('FAIL');
+    expect(result.failures).toEqual(['1 x POST /events answered 201 twice for one event']);
+  });
+
   it('AC6: a failed invariant names the check and an offending row', async () => {
     let networkTransactionId = '';
     const url = await startLedger(
@@ -585,7 +614,42 @@ describe('npm run chaos: a database with existing data', () => {
     const { text, verdict } = await chaos(await startLedger());
 
     expect(verdict).toBe('PASS');
-    expect(text).toMatch(new RegExp(`outside this run: 1 .*${bystander}`));
+    expect(text).toMatch(new RegExp(`outside this run: 1 .*off by 500: ${bystander}`));
+  });
+
+  it('AC7: a violation that existed before the run and grows during it gives FAIL', async () => {
+    const bystander = await seedBystander();
+    await bookTransfer(bystander, 'available', 'pending', 500);
+    const url = await startLedger(
+      corruptBeforeVerification(() => bookTransfer(bystander, 'available', 'pending', 200)),
+    );
+
+    const { result, verdict } = await chaos(url);
+
+    expect(verdict).toBe('FAIL');
+    expect(result.failures).toEqual([
+      expect.stringMatching(new RegExp(`pending_matches_open_holds.*${bystander}`)),
+    ]);
+  });
+
+  it('AC7: normal traffic on a company that already had a violation does not fail the run', async () => {
+    const bystander = await seedBystander();
+    await bookTransfer(bystander, 'available', 'pending', 500);
+    const url = await startLedger(
+      corruptBeforeVerification(async () => {
+        const payload = eventBody(bystander, {
+          event_id: 'evt-9',
+          network_transaction_id: 'ntx-9',
+        });
+        const response = await ledger.inject({ method: 'POST', url: '/events', payload });
+        expect(response.statusCode).toBe(201);
+      }),
+    );
+
+    const { text, verdict } = await chaos(url);
+
+    expect(verdict, text).toBe('PASS');
+    expect(text).toContain('off by 500');
   });
 
   it('AC7: a violation on another company that appears during the run gives FAIL', async () => {
