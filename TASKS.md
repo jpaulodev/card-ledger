@@ -40,7 +40,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | pr_open | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
-| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | in_progress | `feat/T-202-1-chaos-workload` (1/2) | 2026-12-22 |
+| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | code_review | `feat/T-202-1-chaos-workload` (1/2) | 2026-12-22 |
 
 ### E3 — Dashboard (pipeline, optional)
 
@@ -296,10 +296,10 @@ Slice 2, `npm run chaos`
 - AC7: On a database with existing data, every row that existed before the run is unchanged after it, in all five ledger tables. Two consecutive runs with the same seed on the same database both end in `PASS`. A violation that existed before the run is reported as outside this run and the result is still `PASS`; a violation on another company that appears during the run gives `FAIL`.
 
 **Checklist**
-- [ ] backend (1): `scripts/chaos/random.ts`: seeded PRNG, integer range and shuffle
-- [ ] backend (1): `scripts/chaos/workload.ts`: scenarios, repeated copies and send order from the seed; ids carry a per-run id that does not come from the seed
-- [ ] backend (1): `scripts/chaos/reference.ts`: reference balances from `project`, with no import from `src/ledger`
-- [ ] backend (1): `test/unit/chaos-workload.test.ts` and `test/unit/chaos-reference.test.ts`: AC1–AC2
+- [x] backend (1): `scripts/chaos/random.ts`: seeded PRNG, integer range and shuffle
+- [x] backend (1): `scripts/chaos/workload.ts`: scenarios, repeated copies and send order from the seed; ids carry a per-run id that does not come from the seed
+- [x] backend (1): `scripts/chaos/reference.ts`: reference balances from `project`, with no import from `src/ledger`
+- [x] backend (1): `test/unit/chaos-workload.test.ts` and `test/unit/chaos-reference.test.ts`: AC1–AC2
 - [ ] backend (2): `scripts/chaos/api.ts`: HTTP client with a 10 s timeout and zod response schemas
 - [ ] backend (2): `scripts/chaos/run.ts`: `/health` check, `/invariants` baseline, 50 workers, verification scoped to the run
 - [ ] backend (2): `scripts/chaos/report.ts`, `scripts/chaos.ts` and the `chaos` script in `package.json`
@@ -311,3 +311,4 @@ Slice 2, `npm run chaos`
 - 2026-12-22 · intake · row in E2 picked up via `/deliver`, owner backend-engineer
 - 2026-12-22 · discovery · brief written; two slices, about 200 and 340 counted lines
 - 2026-12-22 · in_progress · slice 1: branch `feat/T-202-1-chaos-workload` created from `main`
+- 2026-12-22 · code_review · slice 1: implemented tests first; 23 new unit tests (AC1–AC2), `npm run check` green with Postgres up (20 files, 230 tests); 216 counted lines. Checked by hand: removing the duplicate filter, the shuffle or the busy transaction, or letting the run id reach the seed, each fails a test
