@@ -40,7 +40,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | done | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
-| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | quality_gate | [#13](https://github.com/jpaulodev/card-ledger/pull/13) (1/2) | 2026-12-22 |
+| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | quality_gate | [#13](https://github.com/jpaulodev/card-ledger/pull/13) (1/3) | 2026-12-22 |
 
 ### E3 — Dashboard (pipeline, optional)
 
