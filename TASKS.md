@@ -39,7 +39,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | quality_gate | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2) | 2026-12-22 |
+| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | in_progress | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2) | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E3 — Dashboard (pipeline, optional)
@@ -238,6 +238,7 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - 2026-12-22 · code_review · slice 1: implemented tests first; 13 new tests (AC1–AC6), `npm run check` green with Postgres up (17 files, 192 tests); 313 counted lines. Checked by hand: breaking the SQL projection, the FULL JOIN or the isolation level each fails a test. The byte-order sort is not proven by a test, because the Alpine image sorts in byte order anyway. Each check is a single statement, so the shared snapshot makes the three checks describe one moment rather than being what prevents false violations; `test/integration/snapshot.test.ts` (not in the brief) covers it directly
 - 2026-12-22 · quality_gate · slice 1: code review approved; handed to the quality gate
 - 2026-12-22 · quality_gate round 1 · slice 1: approved (Q7 n/a); [#10](https://github.com/jpaulodev/card-ledger/pull/10) opened for human review; 2 open minor findings listed in the PR (CR1-1, CR1-2). Status stays `quality_gate` until the PR of slice 2 is open
+- 2026-12-22 · in_progress · slice 2: branch `feat/T-201-2-transaction-detail` created from `feat/T-201-1-invariants`
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 
