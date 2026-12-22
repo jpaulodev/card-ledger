@@ -52,8 +52,8 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-401 | README: how to run, how to run the demo | main session | pr_open | `chore/T-401-submission-docs` | 2026-12-22 |
-| T-402 | `WRITEUP.md`, one page | main session, reviewed by João | pr_open | `chore/T-401-submission-docs` | 2026-12-22 |
+| T-401 | README: how to run, how to run the demo | main session | pr_open | [#17](https://github.com/jpaulodev/card-ledger/pull/17) | 2026-12-22 |
+| T-402 | `WRITEUP.md`, one page | main session, reviewed by João | pr_open | [#17](https://github.com/jpaulodev/card-ledger/pull/17) | 2026-12-22 |
 | T-403 | Video script, about 5 minutes | main session, reviewed by João | in_progress | — | 2026-12-22 |
 | T-404 | Record the video | João | todo | — | 2026-12-21 |
 | T-405 | Send repository, video and write-up to the recruiter | João | todo | — | 2026-12-21 |
