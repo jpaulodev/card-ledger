@@ -32,7 +32,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
-| T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | in_progress | `feat/T-102-pure-projection` | 2026-12-22 |
+| T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | code_review | `feat/T-102-pure-projection` | 2026-12-22 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E2 — Proof (pipeline)
@@ -182,13 +182,14 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 
 **Checklist**
 - [x] backend: first commit sets T-009 to `done` with PR #5 and adds its history line
-- [ ] backend: `src/domain/types.ts`: `EVENT_TYPES`, `ANOMALIES`, `CardEvent` (discriminated union, `final` only on captures), `Projection`
-- [ ] backend: `src/domain/project.ts`: `project(events)`, pure, SPEC A5 formulas, fixed anomaly order, safe-integer check on sums; doc comment states the precondition (one transaction, events unique by `event_id`)
-- [ ] backend: `test/unit/project.test.ts`: AC1–AC4 and AC6 with hand-computed values
-- [ ] backend: `test/unit/project.property.test.ts`: AC5 and AC6 with fast-check 5 (`await fc.assert`, full-length permutations)
-- [ ] backend: `npm run check` green; `npm run pr:size -- main` within the limit
+- [x] backend: `src/domain/types.ts`: `EVENT_TYPES`, `ANOMALIES`, `CardEvent` (discriminated union, `final` only on captures), `Projection`
+- [x] backend: `src/domain/project.ts`: `project(events)`, pure, SPEC A5 formulas, fixed anomaly order, safe-integer check on sums; doc comment states the precondition (one transaction, events unique by `event_id`)
+- [x] backend: `test/unit/project.test.ts`: AC1–AC4 and AC6 with hand-computed values
+- [x] backend: `test/unit/project.property.test.ts`: AC5 and AC6 with fast-check 5 (`await fc.assert`, full-length permutations)
+- [x] backend: `npm run check` green; `npm run pr:size -- main` within the limit
 
 **History**
 - 2026-12-22 · intake · row in E1 picked up via `/deliver`, owner backend-engineer
 - 2026-12-22 · discovery · brief written
 - 2026-12-22 · in_progress · branch `feat/T-102-pure-projection` created from `main`
+- 2026-12-22 · code_review · implemented tests first; 30 new tests (AC1–AC6), `npm run check` green with Postgres up (10 files, 99 tests); an order-dependent and an input-mutating version of `project` were each caught by the AC5 properties. Note for T-103: pass events unique by `event_id`, and decide how ingestion answers the `RangeError`
