@@ -40,7 +40,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | done | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
-| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | quality_gate | `feat/T-202-1-chaos-workload` (1/2) | 2026-12-22 |
+| T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | quality_gate | [#13](https://github.com/jpaulodev/card-ledger/pull/13) (1/2) | 2026-12-22 |
 
 ### E3 — Dashboard (pipeline, optional)
 
@@ -315,3 +315,4 @@ Slice 2, `npm run chaos`
 - 2026-12-22 · in_progress · slice 1: branch `feat/T-202-1-chaos-workload` created from `main`
 - 2026-12-22 · code_review · slice 1: implemented tests first; 23 new unit tests (AC1–AC2), `npm run check` green with Postgres up (20 files, 230 tests); 216 counted lines. Checked by hand: removing the duplicate filter, the shuffle or the busy transaction, or letting the run id reach the seed, each fails a test
 - 2026-12-22 · quality_gate · slice 1: code review approved; handed to the quality gate
+- 2026-12-22 · slice 1 · quality gate approved in round 1 (Q7 n/a), no open minor findings; `main` merged into the branch to resolve a TASKS.md conflict; [#13](https://github.com/jpaulodev/card-ledger/pull/13) opened for human review. `pr_open` waits for the PR of slice 2
