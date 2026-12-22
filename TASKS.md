@@ -33,7 +33,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
 | T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | done | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
-| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | pr_open | [#8](https://github.com/jpaulodev/card-ledger/pull/8) | 2026-12-22 |
+| T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | done | [#8](https://github.com/jpaulodev/card-ledger/pull/8) | 2026-12-22 |
 
 ### E2 — Proof (pipeline)
 
@@ -231,3 +231,4 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-22 · code_review round 1 · approved → quality_gate
 - 2026-12-22 · quality_gate round 1 · approved (Q7 n/a) → pr_open · [#8](https://github.com/jpaulodev/card-ledger/pull/8) opened for human review; 2 open minor findings listed in the PR (CR1-1, CR1-2)
 - 2026-12-22 · pr_open · both minor findings closed at João's request by the main session, outside the review loop: CR1-1 rejects ids with unpaired surrogates (2 new AC6 rows), CR1-2 documented in SPEC A8
+- 2026-12-22 · uat · passed: AC1–AC7 on `main` (fdd95da) over HTTP against a running server and a dedicated, freshly migrated database (dropped afterwards), 85 checks, 0 failures: all 24 arrival orders ended at 79000/15000/6000 in two duplication patterns; 20 rounds each of AC5 (a) and (b) gave the exact 201/200 counts and balances; 35 invalid bodies answered 422 `invalid_payload` and the row counts did not change → done
