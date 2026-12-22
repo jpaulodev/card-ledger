@@ -1,8 +1,8 @@
 import type pg from 'pg';
 import { type PlannedTransfer, type Position, planTransfers } from '../domain/position.ts';
 import { project } from '../domain/project.ts';
-import type { CardEvent, EventType } from '../domain/types.ts';
-import type { NetworkEvent } from './events.ts';
+import type { CardEvent } from '../domain/types.ts';
+import { type CardEventRow, type NetworkEvent, toCardEvent } from './events.ts';
 import { parseCents } from './money.ts';
 import { hashPayload } from './payload-hash.ts';
 
@@ -141,19 +141,11 @@ async function loadEvents(
   client: pg.PoolClient,
   networkTransactionId: string,
 ): Promise<CardEvent[]> {
-  const { rows } = await client.query<{
-    type: EventType;
-    amount_cents: string;
-    final: boolean | null;
-  }>('SELECT type, amount_cents, final FROM card_events WHERE network_transaction_id = $1', [
-    networkTransactionId,
-  ]);
-  return rows.map(({ type, amount_cents, final }) => {
-    const amountCents = parseCents(amount_cents);
-    return type === 'capture'
-      ? { type, amountCents, final: final === true }
-      : { type, amountCents };
-  });
+  const { rows } = await client.query<CardEventRow>(
+    'SELECT type, amount_cents, final FROM card_events WHERE network_transaction_id = $1',
+    [networkTransactionId],
+  );
+  return rows.map(toCardEvent);
 }
 
 /** The projected position, or null when a sum of the events' amounts is not a safe integer. */

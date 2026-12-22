@@ -5,6 +5,7 @@ import { getCompanyBalance } from '../../src/ledger/balances.ts';
 import { createCompany } from '../../src/ledger/companies.ts';
 import { ingestEvent } from '../../src/ledger/ingest.ts';
 import { checkInvariants } from '../../src/ledger/invariants.ts';
+import { getTransactionDetail } from '../../src/ledger/transactions.ts';
 
 /** The real app over a real pool, wired as in src/main.ts. */
 export function buildLedgerApp(pool: pg.Pool): FastifyInstance {
@@ -14,6 +15,8 @@ export function buildLedgerApp(pool: pg.Pool): FastifyInstance {
     getCompanyBalance: (companyId) => getCompanyBalance(pool, companyId),
     ingestEvent: (event) => ingestEvent(pool, event),
     checkInvariants: () => checkInvariants(pool),
+    getTransactionDetail: (networkTransactionId) =>
+      getTransactionDetail(pool, networkTransactionId),
   });
 }
 
