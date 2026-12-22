@@ -139,7 +139,10 @@ async function checkLedgerEqualsProjection(
   };
 }
 
-/** Compares with the projected holds: holds read from `transfers` would always match `pending`. */
+/**
+ * Uses the projected holds: holds read from `transfers` would hide a wrong transfer that is linked
+ * to a transaction.
+ */
 async function checkPendingMatchesOpenHolds(
   client: pg.PoolClient,
 ): Promise<Check<PendingMismatch>> {

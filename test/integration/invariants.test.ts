@@ -212,6 +212,40 @@ describe('GET /invariants', () => {
     });
   });
 
+  it('AC3: open holds come from the events, not from the transfers of the transaction', async () => {
+    const companyId = await fundedCompany(pool, 100000);
+    await ingest(eventBody(companyId, { network_transaction_id: 'ntx-1' }));
+    await insertTransfer(
+      await accountId(companyId, 'available'),
+      await accountId(companyId, 'pending'),
+      700,
+      'ntx-1',
+    );
+
+    expect(await readInvariants()).toStrictEqual({
+      status: 200,
+      body: {
+        ok: false,
+        checks: {
+          ledger_equals_projection: failed(1, {
+            network_transaction_id: 'ntx-1',
+            company_id: companyId,
+            recorded_hold_cents: 30700,
+            recorded_posted_cents: 0,
+            projected_hold_cents: 30000,
+            projected_posted_cents: 0,
+          }),
+          pending_matches_open_holds: failed(1, {
+            company_id: companyId,
+            pending_cents: 30700,
+            open_holds_cents: 30000,
+          }),
+          zero_sum: passed(1),
+        },
+      },
+    });
+  });
+
   it('AC4: money crossing companies fails zero_sum for both', async () => {
     const sender = await fundedCompany(pool, 100000);
     const receiver = await fundedCompany(pool, 100000);

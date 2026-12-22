@@ -218,7 +218,7 @@ How they are checked:
 
 - The projection is written a second time, in SQL, instead of calling `project()`. The two implementations check each other, and a test compares them on generated events. A change to the A5 rules must be made in both.
 - All three checks read one database snapshot, so the report describes a single moment even while events are being ingested.
-- Two corruptions pass all three checks: an `available → settlement` transfer linked to no transaction, and a transaction's settlement transfer booked entirely between another company's accounts. The API cannot write either one.
+- Known corruptions that pass all three checks include: an `available → settlement` transfer linked to no transaction; a transaction's settlement transfer booked entirely between another company's accounts; and a stray transfer between a company's own `funding` and `available`, such as a duplicated initial funding. The API writes none of them. Comparing every balance with an independent reference, `available` included, is what catches them (A10).
 
 ### A10. Proof
 
