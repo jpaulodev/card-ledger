@@ -10,7 +10,12 @@ const UNREACHABLE_DATABASE_URL = 'postgres://ledger:ledger@127.0.0.1:1/ledger';
 const unused = async () => {
   throw new Error('ledger use cases are not used by the health tests');
 };
-const ledgerStubs = { createCompany: unused, getCompanyBalance: unused, ingestEvent: unused };
+const ledgerStubs = {
+  createCompany: unused,
+  getCompanyBalance: unused,
+  ingestEvent: unused,
+  checkInvariants: unused,
+};
 
 describe('GET /health', () => {
   const pools: pg.Pool[] = [];

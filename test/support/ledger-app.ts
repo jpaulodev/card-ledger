@@ -4,6 +4,7 @@ import { buildServer } from '../../src/http/server.ts';
 import { getCompanyBalance } from '../../src/ledger/balances.ts';
 import { createCompany } from '../../src/ledger/companies.ts';
 import { ingestEvent } from '../../src/ledger/ingest.ts';
+import { checkInvariants } from '../../src/ledger/invariants.ts';
 
 /** The real app over a real pool, wired as in src/main.ts. */
 export function buildLedgerApp(pool: pg.Pool): FastifyInstance {
@@ -12,6 +13,7 @@ export function buildLedgerApp(pool: pg.Pool): FastifyInstance {
     createCompany: (input) => createCompany(pool, input),
     getCompanyBalance: (companyId) => getCompanyBalance(pool, companyId),
     ingestEvent: (event) => ingestEvent(pool, event),
+    checkInvariants: () => checkInvariants(pool),
   });
 }
 
