@@ -39,7 +39,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | quality_gate | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2) | 2026-12-22 |
+| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | pr_open | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2), [#11](https://github.com/jpaulodev/card-ledger/pull/11) (2/2) | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E3 — Dashboard (pipeline, optional)
@@ -241,6 +241,7 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - 2026-12-22 · in_progress · slice 2: branch `feat/T-201-2-transaction-detail` created from `feat/T-201-1-invariants`
 - 2026-12-22 · code_review · slice 2: implemented tests first; 14 new tests (AC7–AC10), `npm run check` green with Postgres up (18 files, 206 tests); 224 counted lines. Checked by hand: dropping the snapshot isolation fails AC10, and dropping either sort key fails AC7. As in slice 1, the byte-order collation itself is not proven, because the Alpine image sorts in byte order anyway
 - 2026-12-22 · quality_gate · slice 2: code review approved; handed to the quality gate
+- 2026-12-22 · pr_open · slice 2: quality gate approved in round 1 (Q7 n/a), no open minor findings; [#11](https://github.com/jpaulodev/card-ledger/pull/11) opened for human review, to be merged after [#10](https://github.com/jpaulodev/card-ledger/pull/10)
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 
