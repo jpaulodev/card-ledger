@@ -25,14 +25,14 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 | T-006 | Pipeline smoke test: deliver `GET /health` end to end through `/deliver` and `/uat` | backend-engineer | done | [#1](https://github.com/jpaulodev/card-ledger/pull/1) | 2026-12-21 |
 | T-007 | Code style: single quotes, `noExplicitAny` and `noConsole` (in `src/`) as errors | main session | done | [#2](https://github.com/jpaulodev/card-ledger/pull/2) | 2026-12-21 |
 | T-008 | PR size limit: 500 counted lines (code + SQL), stacked PRs per slice | main session | done | [#4](https://github.com/jpaulodev/card-ledger/pull/4) | 2026-12-21 |
-| T-009 | No commits on `main`: UAT records its result through a PR | main session | pr_open | `chore/T-009-uat-via-pr` | 2026-12-21 |
+| T-009 | No commits on `main`: UAT records its result through a PR | main session | done | [#5](https://github.com/jpaulodev/card-ledger/pull/5) | 2026-12-22 |
 
 ### E1 — Ledger core (pipeline)
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
 | T-101 | Schema, migrations and company onboarding (`POST /companies`) | backend-engineer | done | [#3](https://github.com/jpaulodev/card-ledger/pull/3) | 2026-12-21 |
-| T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | todo | — | 2026-12-21 |
+| T-102 | Pure projection `project(events)` with anomalies; unit and property tests | backend-engineer | pr_open | [#6](https://github.com/jpaulodev/card-ledger/pull/6) | 2026-12-22 |
 | T-103 | Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E2 — Proof (pipeline)
@@ -99,6 +99,7 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · T-008 · João: PRs over 500 lines are too hard to review (T-101's PR #3 had 1,297). Decided: count code + SQL only, split into stacked PRs, PR #3 reviewed as is (381 counted lines). Workflow control flow verified with a scripted fake agent (14 scenarios)
 - 2026-12-21 · T-008 · PR #4 merged with João's go-ahead after rebasing on #3 (package.json conflict: kept both `db:migrate` and `pr:size`); a real stacked `/deliver` run is still unverified
 - 2026-12-21 · T-009 · João: never commit directly on `main`, always by PR. The T-101 UAT and T-008 done commits moved from local `main` to this branch; `uat-validator` now opens a PR for TASKS.md
+- 2026-12-22 · T-009 · PR #5 merged by João
 
 ### T-006 — Pipeline smoke test: `GET /health` with database connectivity
 
@@ -166,3 +167,32 @@ Discovery adds one section per task here: acceptance criteria, checklist per dom
 - 2026-12-21 · pr_open · [#3](https://github.com/jpaulodev/card-ledger/pull/3) opened for human review; minor findings CR1-2, CR1-3, CR1-4, CR2-1 listed in the PR (CR2-1 still open)
 - 2026-12-21 · merged · PR #3 merged into `main` (c8be8ba)
 - 2026-12-21 · uat · passed: AC1–AC7 black-box on `main` against scratch databases (`npm run db:migrate` applied 0001 then "nothing to apply", schema dump unchanged; `migrate()` returned ["0001"] then []; bad 0002 rejected with 0001 kept, no partial table, 0003 not attempted; CLI exit 1 on unreachable or missing DB; psql SQLSTATEs 23514/23503/23505 as listed, money columns bigint; UPDATE/DELETE on card_events raise P0001, row unchanged, TRUNCATE works; curl POST /companies 201 with 4 accounts and funding→available 100000, balances sum 0; funding 0 gives no transfer; 9 invalid bodies 422 with no writes; injected transfer failure gives 500 `{"error":"internal_error"}` and nothing persisted) → done
+
+### T-102 — Pure projection `project(events)` with anomalies
+
+**Type:** feature · **Domains:** backend · **Branch:** feat/T-102-pure-projection
+
+**Acceptance criteria** (positions written as hold/posted, in cents)
+- AC1: Hotel case: auth 30000 + final capture 24000 gives 0/24000 with no anomalies, in either order. The capture alone gives 0/24000 with `MISSING_AUTHORIZATION`.
+- AC2: Positions without anomalies: no events 0/0; auth 30000 → 30000/0; plus non-final capture 10000 → 20000/10000; plus final capture 5000 → 0/15000; auth 30000 + reversal 10000 → 20000/0; auth 30000 + reversal 30000 → 0/0; auth 30000 + final capture 24000 + refund 4000 → 0/20000; auths 10000 + 5000 → 15000/0.
+- AC3: Each anomaly is flagged by its SPEC A5 condition, in table order, without blocking the position: non-final capture 5000 alone → 0/5000 `MISSING_AUTHORIZATION`; auth 10000 + final capture 12000 → 0/12000 `OVER_CAPTURE`; auth 30000 + reversal 10000 + final capture 25000 → 0/25000 `OVER_CAPTURE`; reversal 5000 alone → 0/0 `MISSING_AUTHORIZATION`, `OVER_REVERSAL`; auth 10000 + reversal 15000 → 0/0 `OVER_REVERSAL` only; the same plus non-final capture 1000 → 0/1000 `OVER_CAPTURE`, `OVER_REVERSAL`; auth 10000 + final capture 10000 + refund 12000 → 0/0 `OVER_REFUND`; refund 5000 alone → 0/0 `MISSING_AUTHORIZATION`, `OVER_REFUND`.
+- AC4: Boundaries are strict: with an authorization present, captured = authorized − reversed, reversed = authorized (no captures), and refunded = captured each produce no anomaly.
+- AC5: Property: any full, duplication-free permutation of any generated event list gives a deeply equal projection, anomalies included, and the input is not mutated.
+- AC6: Results are safe integers >= 0. A per-type sum above `Number.MAX_SAFE_INTEGER` throws `RangeError` in every order; a sum of exactly that value is accepted.
+
+**Checklist**
+- [x] backend: first commit sets T-009 to `done` with PR #5 and adds its history line
+- [x] backend: `src/domain/types.ts`: `EVENT_TYPES`, `ANOMALIES`, `CardEvent` (discriminated union, `final` only on captures), `Projection`
+- [x] backend: `src/domain/project.ts`: `project(events)`, pure, SPEC A5 formulas, fixed anomaly order, safe-integer check on sums; doc comment states the precondition (one transaction, events unique by `event_id`)
+- [x] backend: `test/unit/project.test.ts`: AC1–AC4 and AC6 with hand-computed values
+- [x] backend: `test/unit/project.property.test.ts`: AC5 and AC6 with fast-check 5 (`await fc.assert`, full-length permutations)
+- [x] backend: `npm run check` green; `npm run pr:size -- main` within the limit
+
+**History**
+- 2026-12-22 · intake · row in E1 picked up via `/deliver`, owner backend-engineer
+- 2026-12-22 · discovery · brief written
+- 2026-12-22 · in_progress · branch `feat/T-102-pure-projection` created from `main`
+- 2026-12-22 · code_review · implemented tests first; 30 new tests (AC1–AC6), `npm run check` green with Postgres up (10 files, 99 tests); an order-dependent and an input-mutating version of `project` were each caught by the AC5 properties. Note for T-103: pass events unique by `event_id`, and decide how ingestion answers the `RangeError`
+- 2026-12-22 · code_review round 1 · approved → quality_gate
+- 2026-12-22 · quality_gate round 1 · approved → pr_open · [#6](https://github.com/jpaulodev/card-ledger/pull/6)
+- 2026-12-22 · pr_open · rule change approved by João: OVER_CAPTURE compares with max(0, authorized − reversed), so an over-reversal with nothing captured is no longer flagged as over-capture; SPEC A5, skill, code and tests updated by the main session, outside the review loop

@@ -87,7 +87,7 @@ Anomalies are returned alongside the position. They flag; they never block:
 | Anomaly | Condition |
 |---|---|
 | `MISSING_AUTHORIZATION` | There are events but no authorization yet |
-| `OVER_CAPTURE` | An authorization exists and captured is more than authorized minus reversed |
+| `OVER_CAPTURE` | An authorization exists and captured is more than authorized minus reversed, floored at zero (nothing captured is never over-capture) |
 | `OVER_REVERSAL` | Reversed more than authorized |
 | `OVER_REFUND` | Refunded more than captured |
 

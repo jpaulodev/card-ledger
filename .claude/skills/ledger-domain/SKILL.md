@@ -41,7 +41,7 @@ Only sums and "any": the result depends on the **set** of events, never on their
 | Anomaly | Condition |
 |---|---|
 | `MISSING_AUTHORIZATION` | events exist but no authorization |
-| `OVER_CAPTURE` | an authorization exists and captured > authorized − reversed |
+| `OVER_CAPTURE` | an authorization exists and captured > max(0, authorized − reversed) |
 | `OVER_REVERSAL` | reversed > authorized |
 | `OVER_REFUND` | refunded > captured |
 
