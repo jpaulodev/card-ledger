@@ -1,3 +1,5 @@
+import './chaos-view.js';
+import { forgetSent } from './send.js';
 import {
   $,
   addCompany,
@@ -9,6 +11,7 @@ import {
 } from './view.js';
 
 companySelect.addEventListener('change', () => {
+  forgetSent();
   setOpenPurchase(null);
   attempt(refresh);
 });
@@ -16,6 +19,7 @@ companySelect.addEventListener('change', () => {
 $('#new-company').addEventListener('click', () =>
   attempt(async () => {
     await addCompany();
+    forgetSent();
     await refresh();
   }),
 );

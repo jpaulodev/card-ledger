@@ -6,6 +6,7 @@
     <title>Card Ledger</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools.css">
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -33,8 +34,56 @@
       <section aria-labelledby="purchases-title">
         <h2 id="purchases-title">Purchases</h2>
         <ol id="purchases"></ol>
-        <p id="no-purchases" class="muted">No purchases yet.</p>
+        <p id="no-purchases" class="muted">No purchases yet. Send the hotel's capture to create the first one.</p>
       </section>
+
+      <div class="tools">
+        <section aria-labelledby="hotel-title">
+          <h2 id="hotel-title">The hotel, in the wrong order</h2>
+          <div class="steps">
+            <button type="button" data-hotel="capture">1. Capture $240</button>
+            <button type="button" data-hotel="authorization" disabled>2. Authorize $300</button>
+            <button type="button" data-hotel="capture-again" disabled>3. Capture again</button>
+          </div>
+          <p id="answer" role="status"></p>
+        </section>
+
+        <details>
+          <summary>Send any other event</summary>
+          <form id="send">
+            <label>Type
+              <select name="type">
+                <option value="authorization">Authorization</option>
+                <option value="capture">Capture</option>
+                <option value="reversal">Reversal</option>
+                <option value="refund">Refund</option>
+              </select>
+            </label>
+            <label>Amount in dollars <input name="amount" inputmode="decimal" value="50.00" required></label>
+            <label class="wide">Purchase <input name="purchase" value="lunch-1" maxlength="200" required></label>
+            <label class="wide" id="final-field" hidden>
+              <input type="checkbox" name="final" checked> Final: releases what is still on hold
+            </label>
+            <button type="submit" class="primary">Send event</button>
+            <button type="button" id="resend" disabled>Send it again</button>
+          </form>
+        </details>
+
+        <section aria-labelledby="chaos-title">
+          <h2 id="chaos-title">Chaos</h2>
+          <p>
+            60 purchases in a new company, their events shuffled, repeated and in parallel. A striped
+            square received a repeated event.
+          </p>
+          <button type="button" class="primary" id="chaos">Run chaos</button>
+          <div id="cells" aria-hidden="true"></div>
+          <p id="progress" role="status"></p>
+          <table id="verdict" hidden>
+            <thead><tr><th>Check</th><th>Expected</th><th>Ledger</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </section>
+      </div>
     </main>
   </body>
 </html>

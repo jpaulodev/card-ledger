@@ -32,7 +32,17 @@ If port 3000 is taken, use `PORT=3100 npm start` and replace 3000 with 3100 in t
 
 ## Run the demo
 
-With the server running, in another terminal:
+With the server running, open http://localhost:3000:
+
+![The dashboard after a chaos run](docs/dashboard.jpg)
+
+- **The hotel, in the wrong order** sends the capture, then the authorization, then the capture again. The balance is right after every step.
+- **Run chaos** sends the events of 60 purchases to a new company, shuffled, repeated and in parallel, and compares the balance with expected values.
+- **Send any other event** is a form for trying your own cases.
+
+### The full chaos run
+
+The complete proof runs from another terminal:
 
 ```bash
 npm run chaos
@@ -84,8 +94,10 @@ The three events answer `applied`, `applied` and `duplicate`. The balance is `{"
 | Endpoint | What it does |
 |---|---|
 | `POST /companies` | Creates a company with its accounts and initial funding |
+| `GET /companies` | The newest 100 companies |
 | `POST /events` | Takes a network event: `201` applied, `200` duplicate, `409` same id with different content, `422` invalid |
 | `GET /companies/:id/balance` | Available, pending and posted balances, in cents |
+| `GET /companies/:id/transactions` | A company's newest 100 purchases |
 | `GET /transactions/:networkTransactionId` | Events, transfers, position and anomalies of one purchase |
 | `GET /invariants` | Checks the whole ledger and names the rows that are wrong |
 | `GET /health` | Server and database status |
@@ -110,6 +122,7 @@ All of this is one database transaction. `project` uses only sums, so the order 
 | [src/ledger/invariants.ts](src/ledger/invariants.ts) | The invariant checks; the rules again, in SQL |
 | [src/db/migrations/](src/db/migrations/) | Schema and constraints |
 | [scripts/chaos/](scripts/chaos/) | The simulator |
+| [web/](web/) | The dashboard: plain HTML, CSS and JavaScript |
 | [.claude/](.claude/) | The AI agents, skills and workflows that built this |
 
 ## Tests
