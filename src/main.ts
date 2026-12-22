@@ -6,6 +6,7 @@ import { getCompanyBalance } from './ledger/balances.ts';
 import { createCompany } from './ledger/companies.ts';
 import { ingestEvent } from './ledger/ingest.ts';
 import { checkInvariants } from './ledger/invariants.ts';
+import { getTransactionDetail } from './ledger/transactions.ts';
 
 // Composition root: the only module that wires db and http together.
 const config = loadConfig();
@@ -20,6 +21,7 @@ app = buildServer({
   getCompanyBalance: (companyId) => getCompanyBalance(pool, companyId),
   ingestEvent: (event) => ingestEvent(pool, event),
   checkInvariants: () => checkInvariants(pool),
+  getTransactionDetail: (networkTransactionId) => getTransactionDetail(pool, networkTransactionId),
   logger: true,
 });
 const server = app;

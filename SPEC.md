@@ -169,6 +169,26 @@ Isolation is `READ COMMITTED`. It is enough because every writer for a transacti
 - `404 { "error": "company_not_found" }` for an unknown or malformed id.
 - A URL that is not valid percent-encoding (`/companies/%zz/balance`) never reaches a route: the router answers `400` with Fastify's default error body.
 
+`GET /transactions/:networkTransactionId` contract:
+
+- The id is percent-encoded in the URL (`encodeURIComponent`) and is case-sensitive.
+- `200`, read from one database snapshot:
+
+  ```
+  { "network_transaction_id", "company_id",
+    "position": { "hold_cents", "posted_cents" },
+    "anomalies": [...],
+    "events": [{ "event_id", "type", "amount_cents", "currency", "final", "occurred_at", "received_at" }],
+    "transfers": [{ "id", "from", "to", "amount_cents", "created_at" }] }
+  ```
+
+- `position` and `anomalies` are `project(events)`, the function ingestion uses. Comparing that with the transfers is the job of `/invariants`.
+- `events` are sorted by `received_at`, then `event_id` in byte order. `final` is present on captures only.
+- `transfers` are sorted by `id`, which is a string because it is a 64-bit integer. `from` and `to` are account types.
+- Every `*_cents` is an integer. Timestamps are UTC ISO 8601 with milliseconds.
+- `404 { "error": "transaction_not_found" }` for an unknown id, or one that no event can have (empty, over 200 characters, containing U+0000).
+- An id that is not valid percent-encoding gets the router's `400`, as for the balance.
+
 `GET /invariants` contract:
 
 - `200` whenever the checks could run, even if one fails; callers assert on `ok`, which is true only when all three checks are ok:

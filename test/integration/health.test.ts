@@ -15,6 +15,7 @@ const ledgerStubs = {
   getCompanyBalance: unused,
   ingestEvent: unused,
   checkInvariants: unused,
+  getTransactionDetail: unused,
 };
 
 describe('GET /health', () => {
