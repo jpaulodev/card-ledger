@@ -39,7 +39,7 @@ Epics and tasks for the card ledger. The design is in [SPEC.md](SPEC.md).
 
 | ID | Task | Owner | Status | Branch / PR | Updated |
 |---|---|---|---|---|---|
-| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | in_progress | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2) | 2026-12-22 |
+| T-201 | Invariant checker (`GET /invariants`) and transaction detail (`GET /transactions/:id`) | backend-engineer | code_review | [#10](https://github.com/jpaulodev/card-ledger/pull/10) (1/2) | 2026-12-22 |
 | T-202 | Chaos simulator (`npm run chaos`) | backend-engineer | todo | — | 2026-12-21 |
 
 ### E3 — Dashboard (pipeline, optional)
@@ -225,11 +225,11 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - [x] backend (1): `src/http/routes/invariants.ts`; `ServerDeps`, `src/main.ts`, `test/support/ledger-app.ts` and the health test stubs wired
 - [x] backend (1): `test/integration/invariants.test.ts`: AC1–AC6, each check proven to fail by corrupting data directly
 - [x] backend (1): SPEC.md A8 (`/invariants` contract) and A9 (per-company zero sum, SQL projection, one snapshot, known blind spots)
-- [ ] backend (2): `src/ledger/transactions.ts`: `getTransactionDetail`, position and anomalies from `project(events)`
-- [ ] backend (2): `src/http/routes/transactions.ts`; `NetworkId` moved to `src/http/schemas.ts`; row-to-`CardEvent` mapping shared with `ingest.ts`; deps wired
-- [ ] backend (2): `test/integration/transactions.test.ts`: AC7–AC10
-- [ ] backend (2): SPEC.md A8 (`/transactions/:networkTransactionId` contract)
-- [ ] backend (each slice): `npm run check` green; `npm run pr:size -- <base>` within the limit
+- [x] backend (2): `src/ledger/transactions.ts`: `getTransactionDetail`, position and anomalies from `project(events)`
+- [x] backend (2): `src/http/routes/transactions.ts`; `NetworkId` moved to `src/http/schemas.ts`; row-to-`CardEvent` mapping shared with `ingest.ts`; deps wired
+- [x] backend (2): `test/integration/transactions.test.ts`: AC7–AC10
+- [x] backend (2): SPEC.md A8 (`/transactions/:networkTransactionId` contract)
+- [x] backend (each slice): `npm run check` green; `npm run pr:size -- <base>` within the limit
 
 **History**
 - 2026-12-22 · intake · row in E2 picked up via `/deliver`, owner backend-engineer
@@ -239,6 +239,7 @@ Slice 2, `GET /transactions/:networkTransactionId`
 - 2026-12-22 · quality_gate · slice 1: code review approved; handed to the quality gate
 - 2026-12-22 · quality_gate round 1 · slice 1: approved (Q7 n/a); [#10](https://github.com/jpaulodev/card-ledger/pull/10) opened for human review; 2 open minor findings listed in the PR (CR1-1, CR1-2). Status stays `quality_gate` until the PR of slice 2 is open
 - 2026-12-22 · in_progress · slice 2: branch `feat/T-201-2-transaction-detail` created from `feat/T-201-1-invariants`
+- 2026-12-22 · code_review · slice 2: implemented tests first; 14 new tests (AC7–AC10), `npm run check` green with Postgres up (18 files, 206 tests); 224 counted lines. Checked by hand: dropping the snapshot isolation fails AC10, and dropping either sort key fails AC7. As in slice 1, the byte-order collation itself is not proven, because the Alpine image sorts in byte order anyway
 
 ### T-103 — Idempotent event ingestion (`POST /events`) and balance read (`GET /companies/:id/balance`)
 
